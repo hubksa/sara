@@ -1,4 +1,5 @@
 """Manual check-in by name search, with the same duplicate rules as scanning."""
+import secrets
 from helpers import open_app, login_helper
 import sapi
 
@@ -28,10 +29,11 @@ def state(page):
 
 
 def test_helper_searches_and_confirms(browser, admin_jwt):
-    a = sapi.create_invite(admin_jwt, P + "ريما السبيعي")
-    sapi.create_invite(admin_jwt, P + "ريم الدوسري")
+    tag = P + secrets.token_hex(3) + "-"  # unique per run: other tests leave similar names
+    a = sapi.create_invite(admin_jwt, tag + "ريما السبيعي")
+    sapi.create_invite(admin_jwt, tag + "ريم الدوسري")
     ctx, page = open_search(browser)
-    search(page, P + "ري")
+    search(page, tag + "ري")
     assert page.locator(".search-row").count() == 2
     r = page.locator(".search-row", has_text="ريما السبيعي")
     r.locator("[data-act=checkin]").click()
