@@ -184,3 +184,48 @@ output { font-weight: 700; color: var(--ink); }
 @media (min-width: 900px) {
   .layout { grid-template-columns: minmax(360px, 440px) minmax(280px, 380px); justify-content: center; gap: 48px; }
 }
+
+/* ---------- المسح ---------- */
+.scan { display: grid; gap: 12px; justify-items: center; }
+.scan-viewport {
+  position: relative; width: 100%; max-width: 480px; aspect-ratio: 3 / 4; overflow: hidden;
+  border-radius: 240px 240px var(--r-m) var(--r-m); /* قوس إطار الدعوة */
+  background: #2a1a18; border: 1px solid var(--gold);
+}
+.scan-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.scan-frame {
+  position: absolute; inset: 28% 16% 20%; border: 2px solid rgba(255, 248, 244, .9); border-radius: 18px;
+  box-shadow: 0 0 0 100vmax rgba(42, 26, 24, .35);
+}
+.scan-hint { margin: 0; color: var(--ink-soft); text-align: center; }
+.camera-error { width: 100%; max-width: 480px; display: grid; gap: 12px; padding: 16px; border-radius: var(--r-s); background: var(--bad-bg); color: var(--bad); }
+.camera-error p { margin: 0; }
+
+/* ---------- نافذة النتيجة ---------- */
+.result {
+  position: fixed; inset: auto 0 0 0; z-index: 40; display: flex; justify-content: center;
+  padding: 0 12px calc(12px + var(--safe-b));
+}
+.result-inner {
+  width: 100%; max-width: 520px; display: grid; gap: 6px; text-align: center;
+  padding: 34px 22px 18px; background: var(--surface); color: var(--ink);
+  border: 1px solid var(--gold); border-radius: 120px 120px var(--r-m) var(--r-m);
+  box-shadow: 0 -8px 40px rgba(68, 3, 1, .18);
+}
+.result-kicker { margin: 0; font-weight: 700; font-size: 17px; }
+.result-name { margin: 4px 0; font-size: 30px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.result-time, .result-note { margin: 0; color: var(--ink-soft); }
+.result-actions { display: grid; gap: 8px; margin-top: 14px; }
+.btn-big { min-height: 56px; font-size: 19px; }
+.result[data-state="valid"] .result-kicker { color: var(--ok); }
+.result[data-state="ok"] .result-inner { background: var(--ok-bg); border-color: var(--ok); }
+.result[data-state="ok"] .result-kicker { color: var(--ok); font-size: 20px; }
+.result[data-state="already"] .result-inner { background: var(--warn-bg); border-color: var(--warn); }
+.result[data-state="already"] .result-kicker { color: var(--warn); font-size: 20px; }
+.result[data-state="invalid"] .result-inner,
+.result[data-state="error"] .result-inner { background: var(--bad-bg); border-color: var(--bad); }
+.result[data-state="invalid"] .result-kicker,
+.result[data-state="error"] .result-kicker { color: var(--bad); font-size: 20px; }
+@media (max-width: 720px) {
+  .result { bottom: calc(66px + var(--safe-b)); padding-bottom: 8px; }
+}
