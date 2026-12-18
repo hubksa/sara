@@ -1,0 +1,7 @@
+# Original screenshot and local-only tooling (never published)
+ss.jpg
+_dev/
+.env
+.env.*
+node_modules/
+test-output/
