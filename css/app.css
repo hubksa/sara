@@ -229,3 +229,7 @@ output { font-weight: 700; color: var(--ink); }
 @media (max-width: 720px) {
   .result { bottom: calc(66px + var(--safe-b)); padding-bottom: 8px; }
 }
+
+/* ---------- البحث ---------- */
+.search { display: grid; gap: 12px; max-width: 640px; margin: 0 auto; }
+.search-results { list-style: none; margin: 0; padding: 0; }
