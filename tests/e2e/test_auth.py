@@ -1,5 +1,5 @@
 """Sign-in, role-based navigation, session persistence and sign-out."""
-from conftest import open_app, login, login_admin, login_helper, tab_labels, DESKTOP
+from helpers import open_app, login, login_admin, login_helper, tab_labels, DESKTOP
 import sapi
 
 ADMIN_TABS = ["الرئيسية", "الدعوات", "المسح", "البحث", "التنسيق", "المساعدون"]
