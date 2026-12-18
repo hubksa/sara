@@ -134,3 +134,7 @@ sb.auth.onAuthStateChange((event) => {
     showLogin(me ? 'الحساب معطّل.' : undefined);
   }
 })();
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {});
+}

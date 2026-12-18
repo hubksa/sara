@@ -1,0 +1,18 @@
+{
+  "name": "لقاء مصممات الأزياء",
+  "short_name": "لقاء المصممات",
+  "description": "إدارة الدعوات وتسجيل الحضور",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F7E8E0",
+  "theme_color": "#F7E8E0",
+  "icons": [
+    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "assets/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
