@@ -11,6 +11,26 @@ const TABS = [
   { id: 'staff', label: 'المساعدون', admin: true, load: () => import('./views/staff.js') },
 ];
 
+const ICONS = {
+  dashboard: 'M3 20h18M6 16V10M11 16V5M16 16v-5',
+  invites: 'M3 6h18v12H3zM3 7l9 6 9-6',
+  scan: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5M8 12h8',
+  search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4',
+  layout: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',
+  staff: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.6a3.3 3.3 0 0 1 0 6.3M21.5 20c0-2.8-1.6-4.9-4-5.7',
+};
+const SVG_NS = 'http://www.w3.org/2000/svg';
+function icon(id) {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('class', 'tab-icon');
+  const path = document.createElementNS(SVG_NS, 'path');
+  path.setAttribute('d', ICONS[id]);
+  svg.append(path);
+  return svg;
+}
+
 const $ = (id) => document.getElementById(id);
 let me = null;
 let active = null; // { id, view }
@@ -62,7 +82,8 @@ function showApp() {
   $('app').hidden = false;
   $('me-name').textContent = me.role === 'admin' ? 'الأدمن' : me.username;
   $('tabs').replaceChildren(...allowedTabs().map((t) =>
-    h('button', { type: 'button', class: 'tab', 'data-tab': t.id, onclick: () => navigate(t.id), text: t.label })));
+    h('button', { type: 'button', class: 'tab', 'data-tab': t.id, onclick: () => navigate(t.id) },
+      icon(t.id), h('span', { class: 'tab-label', text: t.label }))));
   const fromHash = location.hash.slice(1);
   navigate(fromHash || (me.role === 'admin' ? 'dashboard' : 'scan'));
 }

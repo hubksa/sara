@@ -11,3 +11,11 @@ export const fmtTime = (iso) => timeOnly.format(new Date(iso));
 export function pct(part, total) {
   return total ? `${Math.round((part * 100) / total)}%` : '0%';
 }
+
+// نفس تطبيع البحث في قاعدة البيانات (normalize_ar).
+export function normalizeAr(t) {
+  return String(t ?? '')
+    .replace(/[\u064B-\u0652\u0640]/g, '')
+    .replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+    .toLowerCase().trim();
+}

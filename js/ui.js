@@ -40,3 +40,25 @@ export function confirmDialog({ title, body = '', confirmText, danger = false })
     dlg.showModal();
   });
 }
+
+// نافذة إدخال نص تعيد القيمة الجديدة، أو null عند الإلغاء.
+export function promptDialog({ title, label, value = '', confirmText, maxLength = 100 }) {
+  return new Promise((resolve) => {
+    const input = h('input', { id: 'prompt-input', type: 'text', value, maxlength: maxLength, autocomplete: 'off' });
+    const ok = h('button', { type: 'submit', class: 'btn btn-primary', 'data-ok': true, text: confirmText });
+    const form = h('form', { method: 'dialog', class: 'form' },
+      h('label', { class: 'field' }, h('span', { class: 'field-label', text: label }), input),
+      h('div', { class: 'dialog-actions' }, ok, h('button', { type: 'button', class: 'btn btn-quiet', 'data-cancel': true, text: 'إلغاء' })));
+    const dlg = h('dialog', { class: 'dialog', 'aria-labelledby': 'dlg-title' }, h('h2', { id: 'dlg-title', class: 'dialog-title', text: title }), form);
+    const sync = () => { ok.disabled = !input.value.trim(); };
+    input.addEventListener('input', sync);
+    sync();
+    const done = (v) => { dlg.close(); dlg.remove(); resolve(v); };
+    form.addEventListener('submit', (e) => { e.preventDefault(); if (input.value.trim()) done(input.value.trim()); });
+    form.querySelector('[data-cancel]').addEventListener('click', () => done(null));
+    dlg.addEventListener('cancel', (e) => { e.preventDefault(); done(null); });
+    document.body.append(dlg);
+    dlg.showModal();
+    input.select();
+  });
+}
