@@ -163,3 +163,24 @@ input:focus-visible { outline: 3px solid var(--gold); outline-offset: 1px; }
   .invites { grid-template-columns: minmax(320px, 400px) 1fr; align-items: start; gap: 40px; }
   .invites-main { position: sticky; top: 16px; }
 }
+
+/* ---------- التنسيق ---------- */
+.layout { display: grid; gap: 24px; }
+.layout-stage { display: grid; justify-items: center; }
+.layout-canvas {
+  width: 100%; max-width: 420px; height: auto; aspect-ratio: 908 / 1280;
+  border: 1px solid var(--line); border-radius: var(--r-s);
+  touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none;
+}
+.layout-canvas.is-dragging { cursor: grabbing; }
+.layout-controls { display: grid; gap: 18px; align-content: start; }
+.hint { margin: -6px 0 0; color: var(--ink-soft); font-size: 15px; }
+.field-inline { grid-template-columns: 1fr auto; align-items: center; }
+input[type=range] { width: 100%; height: 44px; accent-color: var(--ink); }
+input[type=color] { width: 64px; height: 44px; padding: 2px; border: 1.5px solid var(--line); border-radius: var(--r-s); background: #fff; }
+output { font-weight: 700; color: var(--ink); }
+.layout-actions { display: flex; gap: 10px; }
+.layout-actions .btn { flex: 1; }
+@media (min-width: 900px) {
+  .layout { grid-template-columns: minmax(360px, 440px) minmax(280px, 380px); justify-content: center; gap: 48px; }
+}
