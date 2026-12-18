@@ -253,3 +253,14 @@ output { font-weight: 700; color: var(--ink); }
   .stats { grid-template-columns: repeat(2, 1fr); row-gap: 14px; }
   .segs { width: 100%; } .seg { flex: 1; padding: 0 6px; }
 }
+
+/* ---------- المساعدون ---------- */
+.staff { display: grid; gap: 28px; }
+.staff-form { max-width: 440px; }
+.input-row { display: flex; gap: 8px; }
+.input-row input { flex: 1; min-width: 0; }
+.status-off { color: var(--bad); font-weight: 700; }
+.notice { padding: 12px 14px; border-radius: var(--r-s); background: var(--ok-bg); color: var(--ok); }
+.notice p { margin: 0; }
+.creds { margin-top: 6px !important; white-space: pre-line; font-weight: 700; color: var(--ink); user-select: all; text-align: left; }
+@media (min-width: 900px) { .staff { grid-template-columns: minmax(320px, 440px) 1fr; gap: 48px; align-items: start; } }

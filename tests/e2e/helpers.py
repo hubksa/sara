@@ -12,7 +12,8 @@ def open_app(browser, device=IPHONE, **kw):
     page = ctx.new_page()
     page.errors = []
     page.on("pageerror", lambda e: page.errors.append(str(e)))
-    page.on("console", lambda m: m.type == "error" and page.errors.append(m.text))
+    # JS errors only: the browser also logs expected HTTP refusals (e.g. 409) as "Failed to load resource"
+    page.on("console", lambda m: m.type == "error" and not m.text.startswith("Failed to load resource") and page.errors.append(m.text))
     page.goto(BASE_URL)
     return ctx, page
 
