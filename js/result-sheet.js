@@ -49,8 +49,16 @@ export function createResultSheet({ closeLabel, onConfirm, onClose, onRetry }) {
   return { el, show, hide, isOpen: () => !el.hidden };
 }
 
+// فرق مقبول بين ساعة الجهاز وساعة الخادم
+const CLOCK_SLACK_MS = 60000;
+
 // يحوّل ردّ الخادم إلى حالة النافذة.
-export function stateFromReply(r) {
+// uncertainSince: وقت محاولة تأكيد سابقة انقطع ردها. إن وُجد الحضور مسجلاً بعد ذلك الوقت
+// فهو تسجيل هذا الجهاز نفسه (الرد ضاع في الطريق)، فيُعرض "تم" لا "مسبقاً".
+export function stateFromReply(r, uncertainSince = null) {
+  if (r.status === 'already' && uncertainSince != null && Date.parse(r.checked_in_at) >= uncertainSince - CLOCK_SLACK_MS) {
+    return ['ok', { name: r.name, checkedInAt: r.checked_in_at }];
+  }
   if (r.status === 'ok' || r.status === 'valid' || r.status === 'already') {
     return [r.status, { name: r.name, checkedInAt: r.status === 'valid' ? null : r.checked_in_at }];
   }

@@ -1,6 +1,6 @@
 // يخزّن ملفات الواجهة فقط. لا يعترض أي طلب لـ Supabase ولا يخزّن بيانات المدعوات.
-// عند كل نشر جديد: زِد رقم VERSION حتى يحصل الجميع على الملفات الجديدة.
-const VERSION = 'sara-v1';
+// VERSION يُختم تلقائياً برقم الحفظ عند النشر (scripts/build-site.sh). القيمة هنا للتشغيل المحلي فقط.
+const VERSION = 'sara-dev';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/api.js', 'js/sb.js', 'js/config.js', 'js/ui.js', 'js/format.js', 'js/card.js',

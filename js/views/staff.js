@@ -67,6 +67,8 @@ async function onCreate(user, pass, err, created) {
   created.hidden = true;
   if (!USERNAME_RE.test(username)) { err.textContent = BAD_USERNAME; err.hidden = false; return; }
   if (password.length < 8) { err.textContent = 'كلمة المرور 8 أحرف على الأقل.'; err.hidden = false; return; }
+  // الحد الفعلي 72 بايت (الحرف العربي بايتان)
+  if (new TextEncoder().encode(password).length > 72) { err.textContent = 'كلمة المرور طويلة جداً. اختر كلمة أقصر، أو استخدم زر التوليد.'; err.hidden = false; return; }
   const btn = root.querySelector('#staff-create');
   btn.disabled = true;
   try {

@@ -7,7 +7,7 @@ import { createResultSheet, stateFromReply } from '../result-sheet.js';
 const SAME_CODE_GRACE_MS = 2500; // لا تُعاد قراءة نفس البطاقة فور إغلاق النتيجة
 
 let gen = 0;
-let ctx, root, video, scanner = null, sheet, token = null, lastText = null, retryFn = null, lastClosed = null, starting = false;
+let ctx, root, video, scanner = null, sheet, token = null, lastText = null, retryFn = null, lastClosed = null, starting = false, uncertainSince = null;
 
 const CAMERA_MSG = {
   denied: 'لا توجد صلاحية لاستخدام الكاميرا. يمكن السماح بها من إعدادات المتصفح للموقع، ثم الضغط على «تشغيل الكاميرا». ويمكن تسجيل الحضور من قسم البحث بالاسم.',
@@ -88,14 +88,17 @@ function onText(text) {
 async function run(state, action) {
   retryFn = () => run(state, action);
   sheet.show('loading');
+  const started = Date.now();
   try {
     const r = await action();
     if (!root) return;
-    const [s, data] = stateFromReply(r);
+    const [s, data] = stateFromReply(r, state === 'confirm' ? uncertainSince : null);
+    uncertainSince = null;
     sheet.show(s, data);
   } catch (e) {
     if (!root) return;
     if (/الحساب معطّل|صلاحية/.test(e.message)) { await ctx.signOutForced(e.message); return; }
+    if (state === 'confirm' && uncertainSince == null) uncertainSince = started; // ربما وصل الطلب وسُجّل
     sheet.show('error', { message: e.message });
   }
 }
@@ -116,5 +119,6 @@ function close() {
   lastClosed = lastText ? { text: lastText, at: Date.now() } : null;
   token = null;
   retryFn = null;
+  uncertainSince = null;
   resume();
 }

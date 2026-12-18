@@ -5,7 +5,7 @@ import { createResultSheet, stateFromReply } from '../result-sheet.js';
 
 const DEBOUNCE_MS = 250;
 
-let ctx, root, sheet, timer = 0, seq = 0, selected = null, retryFn = null;
+let ctx, root, sheet, timer = 0, seq = 0, selected = null, retryFn = null, uncertainSince = null;
 
 export function mount(el, c) {
   ctx = c; root = el;
@@ -60,6 +60,7 @@ function renderRow(r) {
 function pick(r) {
   selected = r;
   retryFn = null;
+  uncertainSince = null;
   sheet.show('valid', { name: r.name });
 }
 
@@ -68,14 +69,17 @@ async function confirm() {
   if (!r) return;
   retryFn = confirm;
   sheet.show('loading');
+  const started = Date.now();
   try {
     const reply = await ctx.api.checkInId(r.id);
     if (!root) return;
-    const [s, data] = stateFromReply(reply);
+    const [s, data] = stateFromReply(reply, uncertainSince);
+    uncertainSince = null;
     sheet.show(s, data);
   } catch (e) {
     if (!root) return;
     if (/الحساب معطّل|صلاحية/.test(e.message)) { await ctx.signOutForced(e.message); return; }
+    if (uncertainSince == null) uncertainSince = started; // ربما وصل الطلب وسُجّل
     sheet.show('error', { message: e.message });
   }
 }
@@ -84,6 +88,7 @@ function close() {
   sheet.hide();
   selected = null;
   retryFn = null;
+  uncertainSince = null;
   const q = root?.querySelector('#search-q');
   if (q?.value.trim()) runSearch(q.value);
 }

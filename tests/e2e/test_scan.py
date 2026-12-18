@@ -154,3 +154,31 @@ def test_fast_tab_switch_leaves_one_working_camera(pw, harness, admin_jwt):
     assert live == 1
     assert page.evaluate("() => !!document.querySelector('#scan-video').srcObject"), "the visible video has the camera"
     b.close()
+
+
+def lose_first_reply(page, rpc):
+    """The request reaches the server and is recorded, but the reply never reaches the phone."""
+    state = {"n": 0}
+
+    def handler(route):
+        state["n"] += 1
+        if state["n"] == 1:
+            route.fetch()
+            route.abort("connectionreset")
+        else:
+            route.continue_()
+    page.route(f"**/rpc/{rpc}*", handler)
+
+
+def test_lost_reply_then_retry_shows_done_not_already(pw, harness, admin_jwt):
+    inv = sapi.create_invite(admin_jwt, P + "رد-مفقود")
+    b, ctx, page = open_scanner(pw, card_video(harness, inv["name"], inv["token"], "lostreply"))
+    assert result_state(page) == "valid"
+    lose_first_reply(page, "check_in_token")
+    page.click("#confirm-checkin")
+    assert result_state(page) == "error"
+    assert checked(admin_jwt, inv["id"]) is not None, "the server did record it"
+    page.click("#result-retry")
+    assert result_state(page) == "ok", "this device's own check-in must read as done"
+    assert "وقت الدخول" in page.inner_text("#result-time")
+    b.close()

@@ -68,3 +68,20 @@ def test_no_results_message(browser, admin_jwt):
     search(page, "لا يوجد اسم كهذا أبداً")
     assert "لا توجد نتائج" in page.inner_text("#search-results")
     ctx.close()
+
+
+def test_lost_reply_then_retry_shows_done_not_already(browser, admin_jwt):
+    from test_scan import lose_first_reply
+    tag = P + secrets.token_hex(3) + "-"
+    inv = sapi.create_invite(admin_jwt, tag + "رد-مفقود")
+    ctx, page = open_search(browser)
+    search(page, tag)
+    row(page, "رد-مفقود").locator("[data-act=checkin]").click()
+    assert state(page) == "valid"
+    lose_first_reply(page, "check_in_id")
+    page.click("#confirm-checkin")
+    assert state(page) == "error"
+    assert sapi.get_invite(admin_jwt, inv["id"])["checked_in_at"] is not None
+    page.click("#result-retry")
+    assert state(page) == "ok"
+    ctx.close()

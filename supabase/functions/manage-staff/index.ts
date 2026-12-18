@@ -57,7 +57,7 @@ Deno.serve(async (req) => {
     const username = String(body.username ?? '').trim().toLowerCase();
     const password = String(body.password ?? '');
     if (!USERNAME_RE.test(username)) return reply(400, { error: 'bad_username' });
-    if (password.length < 8 || password.length > 72) return reply(400, { error: 'bad_password' });
+    if (password.length < 8 || new TextEncoder().encode(password).length > 72) return reply(400, { error: 'bad_password' });
 
     const { data: exists } = await service.from('staff').select('user_id').eq('username', username).maybeSingle();
     if (exists) return reply(409, { error: 'username_taken' });

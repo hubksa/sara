@@ -48,3 +48,17 @@ def test_duplicate_and_invalid_username_messages(browser, admin_jwt):
     assert page.locator(f".staff-row").count() >= 1
     assert not page.errors, page.errors
     ctx.close()
+
+
+def test_too_long_arabic_password_gets_clear_message_without_request(browser, admin_jwt):
+    """Passwords are limited to 72 bytes (bcrypt); 40 Arabic letters are 80 bytes."""
+    ctx, page = open_staff(browser)
+    calls = []
+    page.on("request", lambda r: "manage-staff" in r.url and calls.append(r.url))
+    page.fill("#staff-username", "never_created")
+    page.fill("#staff-password", "س" * 40)
+    page.click("#staff-create")
+    page.wait_for_selector("#staff-error:not([hidden])")
+    assert "طويلة" in page.inner_text("#staff-error")
+    assert calls == []
+    ctx.close()
