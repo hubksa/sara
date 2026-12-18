@@ -122,3 +122,32 @@ def test_new_card_uses_saved_layout(browser, admin_jwt, keep_layout):
     cx, cy = pts[0][:, 0].mean() / 2, pts[0][:, 1].mean() / 2  # card is rendered at 2x
     assert abs(cx - 470) < 6 and abs(cy - 570) < 6, (cx, cy)
     ctx.close()
+
+
+def test_nudge_buttons_and_arrow_keys(browser, keep_layout):
+    ctx, page = open_layout(browser, IPHONE)
+    a = current(page)
+    page.click("#move-qr")
+    page.click("#nudge-up")
+    assert current(page)["qr"]["y"] == a["qr"]["y"] - 4
+    page.click("#move-name")
+    page.click("#nudge-right")
+    assert current(page)["name"]["x"] == a["name"]["x"] + 4
+    page.focus("#layout-canvas")
+    page.keyboard.press("ArrowDown")
+    assert current(page)["name"]["y"] == a["name"]["y"] + 4
+    ctx.close()
+
+
+def test_unsaved_changes_prompt_before_leaving(browser, keep_layout):
+    ctx, page = open_layout(browser)
+    set_range(page, "#qr-size", 250)
+    page.click("#tabs .tab[data-tab=dashboard]")
+    page.wait_for_selector(".dialog")
+    page.click(".dialog [data-cancel]")
+    assert page.locator("#layout-canvas").count() == 1, "stays on the layout screen"
+    assert current(page)["qr"]["size"] == 250
+    page.click("#tabs .tab[data-tab=dashboard]")
+    page.click(".dialog [data-ok]")
+    page.wait_for_selector("#stat-total[data-value]")
+    ctx.close()

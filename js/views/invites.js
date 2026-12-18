@@ -17,7 +17,7 @@ export async function mount(el, c) {
     createBtn);
   form.addEventListener('submit', (e) => { e.preventDefault(); onCreate(nameInput, createBtn); });
 
-  const filter = h('input', { id: 'invite-filter', type: 'search', placeholder: 'ابحث في القائمة', 'aria-label': 'ابحث في قائمة الدعوات' });
+  const filter = h('input', { id: 'invite-filter', type: 'search', placeholder: 'ابحث في القائمة…', 'aria-label': 'ابحث في قائمة الدعوات' });
   filter.addEventListener('input', renderList);
 
   root.append(
@@ -27,7 +27,7 @@ export async function mount(el, c) {
         form,
         h('section', { id: 'card-area', class: 'card-area', hidden: true, 'aria-live': 'polite' },
           h('p', { class: 'card-preview-name' }),
-          h('img', { id: 'card-preview', class: 'card-preview', alt: '' }),
+          h('img', { id: 'card-preview', class: 'card-preview', alt: '', width: 908, height: 1280 }),
           h('div', { class: 'card-actions' },
             h('a', { id: 'card-save', class: 'btn btn-primary', role: 'button', text: 'حفظ الصورة' }),
             h('button', { id: 'card-share', type: 'button', class: 'btn', hidden: true, text: 'مشاركة', onclick: onShare })))),
@@ -37,7 +37,7 @@ export async function mount(el, c) {
           filter),
         h('ul', { id: 'invite-list', class: 'invite-list' }))));
 
-  nameInput.focus();
+  if (matchMedia('(pointer: fine)').matches) nameInput.focus(); // لا تركيز تلقائي على الجوال
   await Promise.all([loadLayout(), reload(), loadTemplate().catch(() => {})]);
   unsubscribe = ctx.api.subscribeInvitations(scheduleReload, reload);
 }

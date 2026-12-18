@@ -68,3 +68,16 @@ def test_disabled_helper_sees_message(browser, admin_jwt):
         ctx.close()
     finally:
         sapi.set_qa_active(admin_jwt, True)
+
+
+def test_stalled_network_gives_up_with_message(browser):
+    """A request the server never answers must end in a clear message, not an endless spinner."""
+    ctx, page = open_app(browser)
+    page.route("**/auth/v1/token*", lambda route: None)  # swallow the request: no reply, ever
+    page.fill("#login-user", "admin")
+    page.fill("#login-pass", "x" * 10)
+    page.click("#login-form button[type=submit]")
+    page.wait_for_selector("#login-error:not([hidden])", timeout=25000)
+    assert "تعذر الاتصال" in page.inner_text("#login-error")
+    assert page.is_enabled("#login-form button[type=submit]")
+    ctx.close()

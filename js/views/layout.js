@@ -1,5 +1,5 @@
 // تنسيق البطاقة: سحب الاسم والرمز، حجم الخط ولونه، حجم الرمز، حفظ للبطاقات التالية.
-import { h } from '../ui.js';
+import { h, confirmDialog } from '../ui.js';
 import { DEFAULT_LAYOUT, TEMPLATE_W, TEMPLATE_H, loadTemplate, renderCard, measureCard } from '../card.js';
 
 const SAMPLE_NAME = 'اسم المدعوة';
@@ -7,16 +7,19 @@ const SAMPLE_TOKEN = 'A'.repeat(22); // للمعاينة فقط، ليس رمز 
 const QR_MIN = 160; // أصغر حجم نجح في اختبار ضغط الواتساب كان 140
 const QR_MAX = 320;
 const HIT_PAD = 14;
+const NUDGE = 4;
 
-let ctx, root, canvas, template, layout, dirty = false, drag = null, frame = 0;
+let ctx, root, canvas, template, layout, dirty = false, drag = null, frame = 0, target = 'name';
 
 const clone = (l) => JSON.parse(JSON.stringify(l));
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
 export async function mount(el, c) {
   ctx = c; root = el;
-  canvas = h('canvas', { id: 'layout-canvas', class: 'layout-canvas', width: TEMPLATE_W, height: TEMPLATE_H,
-    role: 'img', 'aria-label': 'معاينة البطاقة بالتنسيق الحالي' });
+  canvas = h('canvas', { id: 'layout-canvas', class: 'layout-canvas', width: TEMPLATE_W, height: TEMPLATE_H, tabindex: 0,
+    role: 'img', 'aria-label': 'معاينة البطاقة. مفاتيح الأسهم تحرّك العنصر المحدد.' });
+  const pick = (key, label) => h('button', { type: 'button', id: `move-${key}`, class: 'seg', 'aria-pressed': String(key === target), text: label, onclick: () => setTarget(key) });
+  const arrow = (id, label, dx, dy) => h('button', { type: 'button', id, class: 'btn btn-small', 'aria-label': label, text: label, onclick: () => nudge(dx, dy) });
   const nameSize = h('input', { id: 'name-size', type: 'range', min: 18, max: 72, step: 1 });
   const nameColor = h('input', { id: 'name-color', type: 'color' });
   const qrSize = h('input', { id: 'qr-size', type: 'range', min: QR_MIN, max: QR_MAX, step: 2 });
@@ -32,16 +35,30 @@ export async function mount(el, c) {
     h('div', { class: 'layout-controls' },
       h('h1', { class: 'screen-title', text: 'تنسيق البطاقة' }),
       h('p', { class: 'hint', text: 'يمكن سحب الاسم والرمز بالإصبع أو الفأرة لتغيير موضعهما. يُطبَّق التنسيق المحفوظ على كل بطاقة تُعرض بعده.' }),
+      h('div', { class: 'field' },
+        h('span', { class: 'field-label', id: 'move-label', text: 'تحريك دقيق' }),
+        h('div', { class: 'move-row' },
+          h('div', { class: 'segs', role: 'group', 'aria-labelledby': 'move-label' }, pick('name', 'الاسم'), pick('qr', 'الرمز')),
+          h('div', { class: 'nudges' },
+            arrow('nudge-up', 'أعلى', 0, -NUDGE), arrow('nudge-down', 'أسفل', 0, NUDGE),
+            arrow('nudge-right', 'يمين', NUDGE, 0), arrow('nudge-left', 'يسار', -NUDGE, 0)))),
       h('label', { class: 'field' }, h('span', { class: 'field-label' }, 'حجم خط الاسم ', h('output', { id: 'name-size-out' })), nameSize),
       h('label', { class: 'field field-inline' }, h('span', { class: 'field-label', text: 'لون الاسم والرمز' }), nameColor),
       h('label', { class: 'field' }, h('span', { class: 'field-label' }, 'حجم الرمز ', h('output', { id: 'qr-size-out' })), qrSize),
       h('p', { id: 'layout-warn', class: 'form-error', role: 'alert', hidden: true, text: 'الاسم يتداخل مع الرمز. يُرجى إبعادهما حتى يبقى الرمز قابلاً للمسح.' }),
       h('div', { class: 'layout-actions' }, save, reset))));
 
+  window.addEventListener('beforeunload', onBeforeUnload);
   canvas.addEventListener('pointerdown', onDown);
   canvas.addEventListener('pointermove', onMove);
   canvas.addEventListener('pointerup', onUp);
   canvas.addEventListener('pointercancel', onUp);
+  canvas.addEventListener('keydown', (e) => {
+    const d = { ArrowUp: [0, -NUDGE], ArrowDown: [0, NUDGE], ArrowRight: [NUDGE, 0], ArrowLeft: [-NUDGE, 0] }[e.key];
+    if (!d) return;
+    e.preventDefault();
+    nudge(...d);
+  });
 
   const mine = canvas;
   let loaded;
@@ -59,7 +76,36 @@ export async function mount(el, c) {
   draw();
 }
 
+// يُستدعى قبل مغادرة الشاشة: تنبيه عند وجود تعديلات غير محفوظة
+export async function beforeLeave() {
+  if (!dirty) return true;
+  return confirmDialog({
+    title: 'التنسيق لم يُحفظ',
+    body: 'عند المغادرة الآن تضيع التعديلات، وتبقى البطاقات بالتنسيق المحفوظ سابقاً.',
+    confirmText: 'مغادرة دون حفظ', danger: true,
+  });
+}
+
+function onBeforeUnload(e) {
+  if (dirty) { e.preventDefault(); e.returnValue = ''; }
+}
+
+function setTarget(key) {
+  target = key;
+  for (const k of ['name', 'qr']) root.querySelector(`#move-${k}`).setAttribute('aria-pressed', String(k === key));
+}
+
+function nudge(dx, dy) {
+  if (!layout) return;
+  const el = layout[target];
+  el.x += dx; el.y += dy;
+  if (target === 'qr') clampQr();
+  else { el.x = clamp(el.x, 20, TEMPLATE_W - 20); el.y = clamp(el.y, 20, TEMPLATE_H - 20); }
+  changed();
+}
+
 export function unmount() {
+  window.removeEventListener('beforeunload', onBeforeUnload);
   cancelAnimationFrame(frame);
   root = canvas = null; drag = null;
 }
@@ -117,6 +163,7 @@ function onDown(e) {
   if (!target) return;
   e.preventDefault();
   try { canvas.setPointerCapture(e.pointerId); } catch { /* المؤشر الاصطناعي في الاختبار */ }
+  setTarget(target);
   drag = { target, id: e.pointerId, sx: p.x, sy: p.y, ox: layout[target].x, oy: layout[target].y };
   canvas.classList.add('is-dragging');
 }

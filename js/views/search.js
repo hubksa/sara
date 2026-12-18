@@ -9,7 +9,7 @@ let ctx, root, sheet, timer = 0, seq = 0, selected = null, retryFn = null;
 
 export function mount(el, c) {
   ctx = c; root = el;
-  const q = h('input', { id: 'search-q', type: 'search', placeholder: 'اكتب جزءاً من اسم المدعوة', autocomplete: 'off', enterkeyhint: 'search', 'aria-label': 'اسم المدعوة' });
+  const q = h('input', { id: 'search-q', type: 'search', placeholder: 'اكتب جزءاً من اسم المدعوة…', autocomplete: 'off', enterkeyhint: 'search', 'aria-label': 'اسم المدعوة' });
   q.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => runSearch(q.value), DEBOUNCE_MS); });
   sheet = createResultSheet({ closeLabel: 'إغلاق', onConfirm: confirm, onClose: close, onRetry: () => retryFn?.() });
   root.append(
@@ -19,7 +19,7 @@ export function mount(el, c) {
       q,
       h('ul', { id: 'search-results', class: 'search-results', 'aria-live': 'polite' })),
     sheet.el);
-  q.focus();
+  if (matchMedia('(pointer: fine)').matches) q.focus();
 }
 
 export function unmount() {

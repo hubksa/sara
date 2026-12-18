@@ -54,7 +54,7 @@ function render() {
   if (!rows.length) { list.replaceChildren(h('li', { class: 'empty', text: 'لا يوجد مساعدون بعد.' })); return; }
   list.replaceChildren(...rows.map((r) => h('li', { class: 'staff-row invite-row', 'data-username': r.username },
     h('div', { class: 'invite-info' },
-      h('span', { class: 'invite-name', dir: 'ltr', text: r.username }),
+      h('span', { class: 'invite-name', dir: 'ltr', translate: 'no', text: r.username }),
       r.active ? h('span', { class: 'status status-on status-in', text: 'فعّال' }) : h('span', { class: 'status status-off', text: 'معطّل' })),
     h('button', { type: 'button', class: `btn btn-small ${r.active ? 'btn-quiet btn-text-danger' : ''}`, 'data-act': 'toggle',
       text: r.active ? 'تعطيل' : 'تفعيل', onclick: (e) => toggle(r, e.currentTarget) }))));

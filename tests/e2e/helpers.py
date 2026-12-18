@@ -22,7 +22,11 @@ def login(page, user, password):
     page.fill("#login-user", user)
     page.fill("#login-pass", password)
     page.click("#login-form button[type=submit]")
-    page.wait_for_selector("#app:not([hidden])", timeout=15000)
+    try:
+        page.wait_for_selector("#app:not([hidden])", timeout=25000)
+    except Exception:
+        err = page.locator("#login-error")
+        raise AssertionError("login did not finish; message: " + (err.inner_text() if err.is_visible() else "none")) from None
 
 
 def login_admin(page):

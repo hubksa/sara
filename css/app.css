@@ -18,6 +18,9 @@
   color-scheme: light;
 }
 
+@font-face { font-family: "SaraArabic"; src: url("../fonts/Tajawal-Medium.ttf") format("truetype"); font-weight: 400 600; font-display: swap; }
+@font-face { font-family: "SaraArabic"; src: url("../fonts/Tajawal-Bold.ttf") format("truetype"); font-weight: 700 900; font-display: swap; }
+
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body {
@@ -28,7 +31,10 @@ body {
 [hidden] { display: none !important; }
 button, input, select { font: inherit; color: inherit; }
 :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
-h1, h2, h3 { margin: 0; line-height: 1.3; font-weight: 700; }
+h1, h2, h3 { margin: 0; line-height: 1.3; font-weight: 700; text-wrap: balance; }
+button, a, input, .tab, .seg { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.skip { position: absolute; inset-inline-start: 8px; top: -60px; z-index: 100; padding: 10px 14px; border-radius: var(--r-s); background: var(--ink); color: var(--surface); }
+.skip:focus { top: 8px; }
 
 /* ---------- أزرار وحقول ---------- */
 .btn {
@@ -40,6 +46,12 @@ h1, h2, h3 { margin: 0; line-height: 1.3; font-weight: 700; }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
 .btn-primary { background: var(--ink); border-color: var(--ink); color: var(--surface); }
 .btn-primary:active:not(:disabled) { background: #2C0201; }
+@media (hover: hover) {
+  .btn:hover:not(:disabled) { background: rgba(162, 94, 93, .12); }
+  .btn-primary:hover:not(:disabled) { background: #2C0201; }
+  .btn-danger-solid:hover:not(:disabled) { background: #6F1414; }
+  .tab:hover:not([aria-current]), .seg:hover:not([aria-pressed="true"]) { background: rgba(162, 94, 93, .12); color: var(--ink); }
+}
 .btn-quiet { border-color: transparent; color: var(--ink-soft); }
 .btn-danger { border-color: var(--bad); color: var(--bad); }
 .btn-small { min-height: 44px; padding: 0 12px; font-size: 15px; }
@@ -78,7 +90,7 @@ input:focus-visible { outline: 3px solid var(--gold); outline-offset: 1px; }
 .topbar-title { font-weight: 700; font-size: 17px; }
 .topbar-user { display: inline-flex; align-items: center; gap: 4px; color: var(--ink-soft); font-size: 15px; }
 .view { flex: 1; width: 100%; max-width: 1080px; margin: 0 auto; padding: 20px 16px 40px; outline: none; }
-@media (max-width: 720px) { .view { padding-bottom: calc(96px + var(--safe-b)); } .topbar-title { flex: 1; } }
+@media (max-width: 720px) { html { scroll-padding-bottom: calc(84px + var(--safe-b)); } .view { padding-bottom: calc(96px + var(--safe-b)); } .topbar-title { flex: 1; } }
 
 .tabs { display: flex; gap: 2px; flex: 1; justify-content: center; min-width: 0; }
 .tab {
@@ -157,6 +169,7 @@ input:focus-visible { outline: 3px solid var(--gold); outline-offset: 1px; }
 }
 .invite-info { display: grid; gap: 2px; min-width: 0; flex: 1 1 180px; }
 .invite-name { font-weight: 700; overflow-wrap: anywhere; }
+.invite-row { content-visibility: auto; contain-intrinsic-size: auto 64px; }
 .invite-actions { display: flex; gap: 2px; }
 
 @media (min-width: 900px) {
@@ -174,12 +187,16 @@ input:focus-visible { outline: 3px solid var(--gold); outline-offset: 1px; }
 }
 .layout-canvas.is-dragging { cursor: grabbing; }
 .layout-controls { display: grid; gap: 18px; align-content: start; }
-.hint { margin: -6px 0 0; color: var(--ink-soft); font-size: 15px; }
+.hint { margin: 0; color: var(--ink-soft); font-size: 15px; }
+.staff-new { display: grid; gap: 12px; align-content: start; }
 .field-inline { grid-template-columns: 1fr auto; align-items: center; }
 input[type=range] { width: 100%; height: 44px; accent-color: var(--ink); }
 input[type=color] { width: 64px; height: 44px; padding: 2px; border: 1.5px solid var(--line); border-radius: var(--r-s); background: #fff; }
 output { font-weight: 700; color: var(--ink); }
 .layout-actions { display: flex; gap: 10px; }
+.move-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.nudges { display: flex; gap: 4px; }
+.nudges .btn { padding: 0 10px; }
 .layout-actions .btn { flex: 1; }
 @media (min-width: 900px) {
   .layout { grid-template-columns: minmax(360px, 440px) minmax(280px, 380px); justify-content: center; gap: 48px; }
