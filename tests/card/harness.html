@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="../../css/app.css">
+<script src="../../vendor/qrcode.js" defer></script>
+<script src="../../vendor/jsQR.js" defer></script>
+<script type="module">
+  import * as card from '../../js/card.js';
+
+  const blobToDataUrl = (b) => new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(b); });
+  const loadImg = (src) => new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = src; });
+
+  window.cardTest = {
+    api: card,
+    async render(name, token, layout) {
+      const template = await card.loadTemplate();
+      const canvas = card.renderCard({ name, token, layout: layout || card.DEFAULT_LAYOUT, template });
+      const blob = await card.cardBlob(canvas);
+      return { jpeg: await blobToDataUrl(blob), type: blob.type, width: canvas.width, height: canvas.height };
+    },
+    async decode(dataUrl) {
+      const img = await loadImg(dataUrl);
+      const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+      const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0);
+      const d = ctx.getImageData(0, 0, c.width, c.height);
+      const r = window.jsQR(d.data, d.width, d.height, { inversionAttempts: 'dontInvert' });
+      return r ? r.data : null;
+    },
+    // Pixels that differ from the bare template outside the name and QR boxes (scale 2, 2px margin).
+    async untouchedDiff(name, token) {
+      const template = await card.loadTemplate();
+      const layout = card.DEFAULT_LAYOUT;
+      const a = card.renderCard({ name, token, layout, template });
+      const b = document.createElement('canvas'); b.width = a.width; b.height = a.height;
+      const bctx = b.getContext('2d'); bctx.imageSmoothingQuality = 'high';
+      bctx.drawImage(template, 0, 0, b.width, b.height);
+      const s = a.width / 908;
+      const m = card.measureCard({ name, layout });
+      const boxes = [m.name, m.qr].map((r) => ({ x0: (r.x - 2) * s, y0: (r.y - 2) * s, x1: (r.x + r.w + 2) * s, y1: (r.y + r.h + 2) * s }));
+      const da = a.getContext('2d').getImageData(0, 0, a.width, a.height).data;
+      const db = bctx.getImageData(0, 0, b.width, b.height).data;
+      let diff = 0;
+      for (let y = 0; y < a.height; y++) for (let x = 0; x < a.width; x++) {
+        if (boxes.some((q) => x >= q.x0 && x < q.x1 && y >= q.y0 && y < q.y1)) continue;
+        const i = (y * a.width + x) * 4;
+        if (da[i] !== db[i] || da[i + 1] !== db[i + 1] || da[i + 2] !== db[i + 2]) diff++;
+      }
+      return diff;
+    },
+  };
+  window.cardTestReady = true;
+</script>
+</head>
+<body></body>
+</html>
