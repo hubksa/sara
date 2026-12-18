@@ -1,0 +1,8 @@
+supabase.js  @supabase/supabase-js 2.120.1 (dist/umd/supabase.js)  MIT
+qrcode.js    qrcode-generator 2.0.4 (dist/qrcode.js)  MIT
+jsQR.js      jsqr 1.4.0 (dist/jsQR.js)  Apache-2.0
+
+SHA-256:
+cd6b2c20154d569a06b18f3e73493db0e2d59b2ae44dd8317a046a8613ca5246 *supabase.js
+79ec86f82856005b1c887905cfccfcfbec3821ca61c7fd5a952faa5f778f791c *qrcode.js
+bc40c8a15196236b2314db0856f72ca0b49980cd5413b8c852a7349f5fee0859 *jsQR.js

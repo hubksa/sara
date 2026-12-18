@@ -1,0 +1,106 @@
+/* لقاء مصممات الأزياء — ألوان مأخوذة من بطاقة الدعوة */
+:root {
+  --paper: #F7E8E0;      /* خلفية البطاقة */
+  --surface: #FFF8F4;    /* مساحات العمل */
+  --ink: #440301;        /* نص البطاقة العنابي */
+  --ink-soft: #6E3A36;
+  --rose: #A25E5D;       /* الشريطة */
+  --blush: #CA908E;
+  --gold: #A8774F;       /* الخطوط الذهبية الرفيعة */
+  --line: #E6CFC6;
+  --ok: #2F5D3A;  --ok-bg: #E3EEDF;
+  --warn: #7A4A00; --warn-bg: #F8E6C6;
+  --bad: #8E1B1B;  --bad-bg: #F6D9D5;
+  --font: "SaraArabic", "SF Arabic", "Segoe UI", "Noto Sans Arabic", Tahoma, sans-serif;
+  --r-s: 8px; --r-m: 14px;
+  --tap: 48px;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  color-scheme: light;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; min-height: 100dvh;
+  background: var(--paper); color: var(--ink);
+  font-family: var(--font); font-size: 17px; line-height: 1.55;
+}
+[hidden] { display: none !important; }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+h1, h2, h3 { margin: 0; line-height: 1.3; font-weight: 700; }
+
+/* ---------- أزرار وحقول ---------- */
+.btn {
+  min-height: var(--tap); padding: 0 20px; border-radius: var(--r-s);
+  border: 1.5px solid var(--rose); background: transparent; color: var(--ink);
+  font-weight: 700; cursor: pointer; touch-action: manipulation;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+}
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn-primary { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+.btn-primary:active:not(:disabled) { background: #2C0201; }
+.btn-quiet { border-color: transparent; color: var(--ink-soft); }
+.btn-danger { border-color: var(--bad); color: var(--bad); }
+.btn-small { min-height: 44px; padding: 0 12px; font-size: 15px; }
+.btn-block { width: 100%; }
+
+.form { display: grid; gap: 16px; }
+.field { display: grid; gap: 6px; }
+.field-label { font-size: 15px; color: var(--ink-soft); }
+input[type=text], input[type=password], input[type=search] {
+  min-height: var(--tap); width: 100%; padding: 0 14px;
+  border: 1.5px solid var(--line); border-radius: var(--r-s); background: #fff;
+  font-size: 17px;
+}
+input:focus { border-color: var(--rose); outline: none; }
+input:focus-visible { outline: 3px solid var(--gold); outline-offset: 1px; }
+.form-error { margin: 0; padding: 10px 14px; border-radius: var(--r-s); background: var(--bad-bg); color: var(--bad); font-size: 15px; }
+
+/* ---------- الدخول ---------- */
+.login { min-height: 100dvh; display: grid; place-items: center; padding: 24px 20px; }
+.login-card {
+  width: min(400px, 100%); background: var(--surface);
+  border: 1px solid var(--gold);
+  border-radius: 200px 200px var(--r-m) var(--r-m); /* قوس إطار الدعوة */
+  padding: 72px 28px 28px;
+}
+.login-title { font-size: 26px; text-align: center; }
+.login-sub { margin: 6px 0 28px; text-align: center; color: var(--ink-soft); }
+
+/* ---------- هيكل التطبيق ---------- */
+.app { min-height: 100dvh; display: flex; flex-direction: column; }
+.topbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 8px 16px; padding-top: max(8px, env(safe-area-inset-top));
+  border-bottom: 1px solid var(--line); background: var(--paper);
+}
+.topbar-title { font-weight: 700; font-size: 17px; }
+.topbar-user { display: inline-flex; align-items: center; gap: 4px; color: var(--ink-soft); font-size: 15px; }
+.view { flex: 1; width: 100%; max-width: 1080px; margin: 0 auto; padding: 20px 16px 120px; outline: none; }
+
+.tabs { display: flex; gap: 4px; padding: 8px 16px; border-bottom: 1px solid var(--line); overflow-x: auto; }
+.tab {
+  min-height: 44px; padding: 0 16px; border: 0; border-radius: var(--r-s);
+  background: transparent; color: var(--ink-soft); font-weight: 700; cursor: pointer; white-space: nowrap;
+}
+.tab[aria-current="page"] { background: var(--ink); color: var(--surface); }
+
+@media (max-width: 720px) {
+  .tabs {
+    position: fixed; inset: auto 0 0 0; z-index: 20;
+    justify-content: space-around; gap: 0; padding: 6px 4px calc(6px + var(--safe-b));
+    background: var(--surface); border-top: 1px solid var(--line); border-bottom: 0;
+  }
+  .tab { flex: 1; padding: 0 4px; font-size: 14px; min-width: 0; }
+}
+
+/* ---------- تنبيه عابر ---------- */
+.toast {
+  position: fixed; inset-inline: 16px; bottom: calc(84px + var(--safe-b)); z-index: 60;
+  max-width: 480px; margin: 0 auto; padding: 12px 16px; border-radius: var(--r-s);
+  background: var(--ink); color: var(--surface); text-align: center;
+}
+.toast.is-error { background: var(--bad); }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
