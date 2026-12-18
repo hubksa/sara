@@ -142,3 +142,15 @@ def test_camera_denied_shows_help(pw, admin_jwt):
     page.wait_for_selector("#camera-error:not([hidden])", timeout=15000)
     assert "الكاميرا" in page.inner_text("#camera-error")
     b.close()
+
+
+def test_fast_tab_switch_leaves_one_working_camera(pw, harness, admin_jwt):
+    inv = sapi.create_invite(admin_jwt, P + "تبديل-كاميرا")
+    b, ctx, page = open_scanner(pw, card_video(harness, inv["name"], inv["token"], "switch"))
+    for tab in ("search", "scan", "search", "scan"):
+        page.click(f"#tabs .tab[data-tab={tab}]")
+    assert result_state(page) == "valid"
+    live = page.evaluate("() => document.querySelectorAll('video').length")
+    assert live == 1
+    assert page.evaluate("() => !!document.querySelector('#scan-video').srcObject"), "the visible video has the camera"
+    b.close()

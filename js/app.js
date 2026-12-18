@@ -57,6 +57,7 @@ function unmountCurrent() {
 async function navigate(id) {
   const tabs = allowedTabs();
   const tab = tabs.find((t) => t.id === id) ?? tabs[0];
+  if (active?.id === tab.id) return; // التبويب الحالي: لا إعادة تحميل
   const my = ++navToken;
   unmountCurrent();
   for (const b of $('tabs').children) {

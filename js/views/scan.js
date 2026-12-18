@@ -6,6 +6,7 @@ import { createResultSheet, stateFromReply } from '../result-sheet.js';
 
 const SAME_CODE_GRACE_MS = 2500; // لا تُعاد قراءة نفس البطاقة فور إغلاق النتيجة
 
+let gen = 0;
 let ctx, root, video, scanner = null, sheet, token = null, lastText = null, retryFn = null, lastClosed = null, starting = false;
 
 const CAMERA_MSG = {
@@ -15,6 +16,8 @@ const CAMERA_MSG = {
 };
 
 export async function mount(el, c) {
+  gen++;
+  starting = false;
   ctx = c; root = el;
   video = h('video', { id: 'scan-video', class: 'scan-video', muted: true, playsinline: true, autoplay: true, 'aria-hidden': 'true' });
   sheet = createResultSheet({ closeLabel: 'متابعة المسح', onConfirm: confirm, onClose: close, onRetry: () => retryFn?.() });
@@ -31,6 +34,8 @@ export async function mount(el, c) {
 }
 
 export function unmount() {
+  gen++;
+  starting = false;
   document.removeEventListener('visibilitychange', onVisibility);
   stopCamera();
   root = null; token = null; lastText = null; retryFn = null; lastClosed = null;
@@ -49,19 +54,20 @@ function onVisibility() {
 async function start() {
   if (starting || scanner || !root) return;
   starting = true;
+  const my = gen;
   const box = root.querySelector('#camera-error');
   box.hidden = true;
   try {
     const s = await startScanner(video, onText);
-    if (!root) { s.stop(); return; }
+    if (my !== gen || !root) { s.stop(); return; } // الشاشة أُغلقت أثناء تشغيل الكاميرا
     scanner = s;
     if (sheet.isOpen()) scanner.pause();
   } catch (e) {
-    if (!root) return;
+    if (my !== gen || !root) return;
     root.querySelector('#camera-error-text').textContent = CAMERA_MSG[e instanceof CameraError ? e.kind : 'unavailable'];
     box.hidden = false;
   } finally {
-    starting = false;
+    if (my === gen) starting = false;
   }
 }
 

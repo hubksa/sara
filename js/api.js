@@ -114,9 +114,11 @@ export const createHelper = (username, password) => manageStaff({ action: 'creat
 export const setHelperActive = (userId, active) => manageStaff({ action: 'set_active', user_id: userId, active });
 
 // ---------- المزامنة اللحظية ----------
+let channelSeq = 0;
 export function subscribeInvitations(onChange, onResubscribed) {
   let first = true;
-  const ch = sb.channel('invitations-live')
+  // اسم فريد لكل اشتراك: إزالة القناة السابقة غير متزامنة
+  const ch = sb.channel(`invitations-live-${++channelSeq}`)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'invitations' }, (p) => onChange(p))
     .subscribe((status) => {
       if (status === 'SUBSCRIBED') {

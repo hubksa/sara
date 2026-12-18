@@ -90,3 +90,15 @@ def test_persistence_after_reopen(browser, admin_jwt, tmp_path):
     row = page2.locator(".dash-row", has_text=P + "بعد-الإغلاق")
     row.locator(".status-in").wait_for(timeout=10000)
     ctx2.close()
+
+
+def test_switching_tabs_keeps_live_sync(browser, admin_jwt):
+    ctx, page = open_dash(browser)
+    for tab in ("invites", "dashboard", "invites", "dashboard"):
+        page.click(f"#tabs .tab[data-tab={tab}]")
+    page.wait_for_selector("#stat-total[data-value]")
+    total = int(stats(page)["total"])
+    sapi.create_invite(admin_jwt, P + "تبديل")
+    wait_stat(page, "total", total + 1)
+    assert not page.errors, page.errors
+    ctx.close()

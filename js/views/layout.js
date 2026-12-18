@@ -43,12 +43,16 @@ export async function mount(el, c) {
   canvas.addEventListener('pointerup', onUp);
   canvas.addEventListener('pointercancel', onUp);
 
+  const mine = canvas;
+  let loaded;
   try {
-    [template, layout] = await Promise.all([loadTemplate(), ctx.api.getLayout()]);
+    loaded = await Promise.all([loadTemplate(), ctx.api.getLayout()]);
   } catch (e) {
     ctx.toast(e.message, { error: true });
     return;
   }
+  if (canvas !== mine) return; // الشاشة تغيّرت أثناء التحميل
+  [template, layout] = loaded;
   layout = clone(layout);
   dirty = false;
   syncControls();
