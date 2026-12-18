@@ -9,7 +9,7 @@ BASE_URL = os.environ.get("SARA_BASE_URL", "http://127.0.0.1:8765/")
 def load_env() -> dict:
     env = {}
     cfg = (ROOT / "js" / "config.js").read_text(encoding="utf-8")
-    for key in ("SUPABASE_URL", "SUPABASE_ANON_KEY"):
+    for key in ("SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY"):
         m = re.search(key + r"\s*=\s*['\"]([^'\"]*)['\"]", cfg)
         env[key] = m.group(1) if m else ""
     f = ROOT / "_dev" / ".env"

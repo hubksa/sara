@@ -8,7 +8,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 export function loadEnv() {
   const env = {};
   const cfg = readFileSync(join(ROOT, 'js', 'config.js'), 'utf8');
-  for (const key of ['SUPABASE_URL', 'SUPABASE_ANON_KEY']) {
+  for (const key of ['SUPABASE_URL', 'SUPABASE_PUBLISHABLE_KEY']) {
     const m = cfg.match(new RegExp(key + `\\s*=\\s*['"]([^'"]*)['"]`));
     env[key] = m ? m[1] : '';
   }
