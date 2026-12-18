@@ -70,8 +70,7 @@ def test_rename_keeps_same_qr(browser, admin_jwt):
     page.fill("#prompt-input", P + "لمى العمري")
     page.click(".dialog [data-ok]")
     page.wait_for_selector(f".invite-row:has-text('{P}لمى العمري')")
-    page.wait_for_selector("#card-preview[src^='blob:']")
-    assert page.locator(".card-preview-name").inner_text().strip() == P + "لمى العمري"
+    page.wait_for_function("n => document.querySelector('.card-preview-name').textContent.trim() === n", arg=P + "لمى العمري")
     assert decode_bytes(preview_bytes(page)) == "SARA:" + token
     assert db_by_name(admin_jwt, P + "لمى العمري")[0]["token"] == token
     ctx.close()
