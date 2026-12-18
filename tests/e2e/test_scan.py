@@ -1,9 +1,12 @@
 """Scanning a real card with the camera, confirming attendance, and every refusal path."""
-import base64, time, urllib.parse
+import base64, os, time, urllib.parse
 from pathlib import Path
 import cv2, numpy as np
 import pytest
 from env import BASE_URL
+
+# The card-drawing test page is not published; against the live site it comes from the local server.
+HARNESS_URL = os.environ.get("SARA_HARNESS_URL", BASE_URL)
 from helpers import IPHONE, login_helper, login_admin
 from y4m import frame_from_card, qr_frame, write_y4m
 import sapi
@@ -17,7 +20,7 @@ P = sapi.TEST_PREFIX
 def harness(browser):
     ctx = browser.new_context()
     pg = ctx.new_page()
-    pg.goto(BASE_URL + "tests/card/harness.html")
+    pg.goto(HARNESS_URL + "tests/card/harness.html")
     pg.wait_for_function("window.cardTestReady === true")
     yield pg
     ctx.close()
