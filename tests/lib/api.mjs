@@ -5,6 +5,8 @@ export const env = loadEnv();
 const URL_ = env.SUPABASE_URL;
 const KEY = env.SUPABASE_PUBLISHABLE_KEY;
 
+const T = () => AbortSignal.timeout(20000);
+
 function headers(jwt, extra = {}) {
   const h = { apikey: KEY, 'Content-Type': 'application/json', ...extra };
   if (jwt) h.Authorization = `Bearer ${jwt}`;
@@ -18,7 +20,7 @@ async function parse(res) {
 
 export async function signIn(email, password) {
   const res = await fetch(`${URL_}/auth/v1/token?grant_type=password`, {
-    method: 'POST', headers: headers(null), body: JSON.stringify({ email, password }),
+    method: 'POST', headers: headers(null), body: JSON.stringify({ email, password }), signal: T(),
   });
   const body = await parse(res);
   if (!res.ok) return { status: res.status, body };
@@ -26,20 +28,20 @@ export async function signIn(email, password) {
 }
 
 export async function rpc(jwt, fn, args = {}) {
-  const res = await fetch(`${URL_}/rest/v1/rpc/${fn}`, { method: 'POST', headers: headers(jwt), body: JSON.stringify(args) });
+  const res = await fetch(`${URL_}/rest/v1/rpc/${fn}`, { method: 'POST', headers: headers(jwt), body: JSON.stringify(args), signal: T() });
   return { status: res.status, body: await parse(res) };
 }
 
 export async function rest(jwt, method, path, body) {
   const res = await fetch(`${URL_}/rest/v1/${path}`, {
     method, headers: headers(jwt, { Prefer: 'return=representation' }),
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: body === undefined ? undefined : JSON.stringify(body), signal: T(),
   });
   return { status: res.status, body: await parse(res) };
 }
 
 export async function fn(jwt, name, body) {
-  const res = await fetch(`${URL_}/functions/v1/${name}`, { method: 'POST', headers: headers(jwt), body: JSON.stringify(body) });
+  const res = await fetch(`${URL_}/functions/v1/${name}`, { method: 'POST', headers: headers(jwt), body: JSON.stringify(body), signal: T() });
   return { status: res.status, body: await parse(res) };
 }
 
