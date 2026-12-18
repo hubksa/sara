@@ -1,28 +1,35 @@
-// تنسيق البطاقة: سحب الاسم والرمز، حجم الخط ولونه، حجم الرمز، حفظ للبطاقات التالية.
+// تنسيق البطاقة لكل قالب: سحب الاسم والرمز، حجم الخط ولونه، حجم الرمز، حفظ للبطاقات التالية.
 import { h, confirmDialog } from '../ui.js';
-import { DEFAULT_LAYOUT, TEMPLATE_W, TEMPLATE_H, loadTemplate, renderCard, measureCard } from '../card.js';
+import { TEMPLATES, loadTemplate, renderCard, measureCard } from '../card.js';
 
 const SAMPLE_NAME = 'اسم المدعوة';
 const SAMPLE_TOKEN = 'A'.repeat(22); // للمعاينة فقط، ليس رمز دعوة
-const QR_MIN = 160; // أصغر حجم نجح في اختبار ضغط الواتساب كان 140
-const QR_MAX = 320;
+// حدود حجم الرمز لكل قالب في card.js (qrMin/qrMax): الأول أصغر حجم نجح بعد ضغط الواتساب 140،
+// والثاني داخل إطار الرمز المرسوم في الصورة.
 const HIT_PAD = 14;
 const NUDGE = 4;
 
 let ctx, root, canvas, template, layout, dirty = false, drag = null, frame = 0, target = 'name';
+let tpl = 'classic', T = TEMPLATES.classic, loadSeq = 0;
 
 const clone = (l) => JSON.parse(JSON.stringify(l));
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
 export async function mount(el, c) {
   ctx = c; root = el;
-  canvas = h('canvas', { id: 'layout-canvas', class: 'layout-canvas', width: TEMPLATE_W, height: TEMPLATE_H, tabindex: 0,
+  T = TEMPLATES[tpl];
+  canvas = h('canvas', { id: 'layout-canvas', class: 'layout-canvas', width: T.w, height: T.h, tabindex: 0,
     role: 'img', 'aria-label': 'معاينة البطاقة. مفاتيح الأسهم تحرّك العنصر المحدد.' });
   const pick = (key, label) => h('button', { type: 'button', id: `move-${key}`, class: 'seg', 'aria-pressed': String(key === target), text: label, onclick: () => setTarget(key) });
   const arrow = (id, label, dx, dy) => h('button', { type: 'button', id, class: 'btn btn-small', 'aria-label': label, text: label, onclick: () => nudge(dx, dy) });
   const nameSize = h('input', { id: 'name-size', type: 'range', min: 18, max: 72, step: 1 });
   const nameColor = h('input', { id: 'name-color', type: 'color' });
-  const qrSize = h('input', { id: 'qr-size', type: 'range', min: QR_MIN, max: QR_MAX, step: 2 });
+  const qrSize = h('input', { id: 'qr-size', type: 'range', min: T.qrMin, max: T.qrMax, step: T.qrStep });
+  const tplPicker = h('div', { class: 'field' },
+    h('span', { class: 'field-label', id: 'layout-tpl-label', text: 'القالب' }),
+    h('div', { id: 'layout-tpl', class: 'segs', role: 'group', 'aria-labelledby': 'layout-tpl-label' },
+      ...Object.values(TEMPLATES).map((t) => h('button', { type: 'button', class: 'seg', 'data-tpl': t.id,
+        'aria-pressed': String(t.id === tpl), text: t.label, onclick: () => switchTemplate(t.id) }))));
   const save = h('button', { id: 'layout-save', type: 'button', class: 'btn btn-primary', disabled: true, text: 'حفظ التنسيق', onclick: onSave });
   const reset = h('button', { id: 'layout-reset', type: 'button', class: 'btn btn-quiet', text: 'استعادة الافتراضي', onclick: onReset });
 
@@ -34,7 +41,8 @@ export async function mount(el, c) {
     h('div', { class: 'layout-stage' }, canvas),
     h('div', { class: 'layout-controls' },
       h('h1', { class: 'screen-title', text: 'تنسيق البطاقة' }),
-      h('p', { class: 'hint', text: 'يمكن سحب الاسم والرمز بالإصبع أو الفأرة لتغيير موضعهما. يُطبَّق التنسيق المحفوظ على كل بطاقة تُعرض بعده.' }),
+      h('p', { class: 'hint', text: 'يمكن سحب الاسم والرمز بالإصبع أو الفأرة لتغيير موضعهما. لكل قالب تنسيقه، ويُطبَّق المحفوظ على كل بطاقة تُعرض بعده.' }),
+      tplPicker,
       h('div', { class: 'field' },
         h('span', { class: 'field-label', id: 'move-label', text: 'تحريك دقيق' }),
         h('div', { class: 'move-row' },
@@ -60,20 +68,41 @@ export async function mount(el, c) {
     nudge(...d);
   });
 
+  await load(tpl);
+}
+
+// يحمّل صورة القالب وتنسيقه المحفوظ ويعرضهما.
+async function load(id) {
   const mine = canvas;
+  const my = ++loadSeq;
   let loaded;
   try {
-    loaded = await Promise.all([loadTemplate(), ctx.api.getLayout()]);
+    loaded = await Promise.all([loadTemplate(id), ctx.api.getLayout(id)]);
   } catch (e) {
     ctx.toast(e.message, { error: true });
     return;
   }
-  if (canvas !== mine) return; // الشاشة تغيّرت أثناء التحميل
+  if (canvas !== mine || my !== loadSeq) return; // الشاشة أو القالب تغيّر أثناء التحميل
+  tpl = id;
+  T = TEMPLATES[id];
   [template, layout] = loaded;
   layout = clone(layout);
   dirty = false;
+  canvas.width = T.w;
+  canvas.height = T.h;
+  canvas.dataset.tpl = id;
+  canvas.setAttribute('aria-label', `معاينة ${T.label}. مفاتيح الأسهم تحرّك العنصر المحدد.`);
+  const qrSize = root.querySelector('#qr-size');
+  qrSize.min = T.qrMin; qrSize.max = T.qrMax; qrSize.step = T.qrStep;
+  for (const b of root.querySelectorAll('#layout-tpl .seg')) b.setAttribute('aria-pressed', String(b.dataset.tpl === id));
   syncControls();
   draw();
+}
+
+async function switchTemplate(id) {
+  if (!root || (id === tpl && canvas.dataset.tpl === id)) return;
+  if (!(await beforeLeave())) return;
+  await load(id);
 }
 
 // يُستدعى قبل مغادرة الشاشة: تنبيه عند وجود تعديلات غير محفوظة
@@ -100,14 +129,14 @@ function nudge(dx, dy) {
   const el = layout[target];
   el.x += dx; el.y += dy;
   if (target === 'qr') clampQr();
-  else { el.x = clamp(el.x, 20, TEMPLATE_W - 20); el.y = clamp(el.y, 20, TEMPLATE_H - 20); }
+  else { el.x = clamp(el.x, 20, T.w - 20); el.y = clamp(el.y, 20, T.h - 20); }
   changed();
 }
 
 export function unmount() {
   window.removeEventListener('beforeunload', onBeforeUnload);
   cancelAnimationFrame(frame);
-  root = canvas = null; drag = null;
+  root = canvas = null; drag = null; dirty = false;
 }
 
 function syncControls() {
@@ -129,26 +158,26 @@ function schedule() {
 
 function draw() {
   if (!canvas || !template) return;
-  const card = renderCard({ name: SAMPLE_NAME, token: SAMPLE_TOKEN, layout, template, scale: 1 });
+  const card = renderCard({ name: SAMPLE_NAME, token: SAMPLE_TOKEN, layout, template, tpl, scale: 1 });
   canvas.getContext('2d').drawImage(card, 0, 0);
   canvas.dataset.layout = JSON.stringify(layout);
   root.querySelector('#name-size-out').textContent = layout.name.size;
   root.querySelector('#qr-size-out').textContent = layout.qr.size;
   root.querySelector('#layout-save').disabled = !dirty;
-  const m = measureCard({ name: SAMPLE_NAME, layout });
+  const m = measureCard({ name: SAMPLE_NAME, layout, tpl });
   const a = m.name, b = m.qr;
   root.querySelector('#layout-warn').hidden = !(a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h);
 }
 
 function clampQr() {
   const half = layout.qr.size / 2;
-  layout.qr.x = Math.round(clamp(layout.qr.x, half, TEMPLATE_W - half));
-  layout.qr.y = Math.round(clamp(layout.qr.y, half, TEMPLATE_H - half));
+  layout.qr.x = Math.round(clamp(layout.qr.x, half, T.w - half));
+  layout.qr.y = Math.round(clamp(layout.qr.y, half, T.h - half));
 }
 
 function toTemplate(e) {
   const r = canvas.getBoundingClientRect();
-  const k = r.width / TEMPLATE_W;
+  const k = r.width / T.w;
   return { x: (e.clientX - r.left) / k, y: (e.clientY - r.top) / k };
 }
 
@@ -157,7 +186,7 @@ const inside = (p, b, pad) => p.x >= b.x - pad && p.x <= b.x + b.w + pad && p.y 
 function onDown(e) {
   if (!layout) return;
   const p = toTemplate(e);
-  const m = measureCard({ name: SAMPLE_NAME, layout });
+  const m = measureCard({ name: SAMPLE_NAME, layout, tpl });
   // الاسم أولاً: صندوقه أصغر، فلا يبتلعه الرمز إن تقاربا.
   const target = inside(p, m.name, HIT_PAD / 2) ? 'name' : inside(p, m.qr, HIT_PAD) ? 'qr' : null;
   if (!target) return;
@@ -177,8 +206,8 @@ function onMove(e) {
   el.y = Math.round(drag.oy + p.y - drag.sy);
   if (drag.target === 'qr') clampQr();
   else {
-    el.x = clamp(el.x, 20, TEMPLATE_W - 20);
-    el.y = clamp(el.y, 20, TEMPLATE_H - 20);
+    el.x = clamp(el.x, 20, T.w - 20);
+    el.y = clamp(el.y, 20, T.h - 20);
   }
   changed();
 }
@@ -193,7 +222,7 @@ async function onSave() {
   const btn = root.querySelector('#layout-save');
   btn.disabled = true;
   try {
-    await ctx.api.saveLayout(layout);
+    await ctx.api.saveLayout(layout, tpl);
     dirty = false;
     ctx.toast('تم حفظ التنسيق.');
   } catch (e) {
@@ -203,7 +232,7 @@ async function onSave() {
 }
 
 function onReset() {
-  layout = clone(DEFAULT_LAYOUT);
+  layout = clone(T.layout);
   syncControls();
   changed();
   draw();

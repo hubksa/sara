@@ -28,6 +28,10 @@ def test_site_holds_every_cached_file_and_nothing_private(tmp_path):
     assert not missing, missing
     for bad in ("docs/", "tests/", "supabase/", "_dev/", ".superpowers/", ".github/", "scripts/", "test-output/"):
         assert not any(f.startswith(bad) for f in files), bad
-    assert not any(f.endswith((".md", ".py", ".pyc", ".mjs", ".sh", ".jpg", ".log", ".env")) for f in files), sorted(files)
-    assert "ss.jpg" not in files
+    assert not any(f.endswith((".md", ".py", ".pyc", ".mjs", ".sh", ".log", ".env")) for f in files), sorted(files)
+    jpgs = sorted(f for f in files if f.lower().endswith((".jpg", ".jpeg")))
+    assert jpgs == ["assets/entry-pass-template.jpg"], jpgs
+    assert "ss.jpg" not in files and "IMG_4774.JPG" not in files
+    # the published template is the original file, byte for byte
+    assert (out / "assets/entry-pass-template.jpg").read_bytes() == (ROOT / "assets/entry-pass-template.jpg").read_bytes()
     assert "fonts/OFL.txt" in files, "the font licence travels with the font"

@@ -262,6 +262,7 @@ output { font-weight: 700; color: var(--ink); }
 .stat-label { font-size: 14px; color: var(--ink-soft); }
 .stat:first-child .stat-value { color: var(--ok); }
 .dash-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.field > .segs { justify-self: start; }
 .segs { display: inline-flex; padding: 3px; gap: 2px; border: 1px solid var(--line); border-radius: var(--r-s); background: var(--surface); }
 .seg { min-height: 40px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent; color: var(--ink-soft); font-weight: 700; cursor: pointer; }
 .seg[aria-pressed="true"] { background: var(--ink); color: var(--surface); }

@@ -8,7 +8,7 @@ const SHELL = [
   'js/views/dashboard.js', 'js/views/invites.js', 'js/views/scan.js', 'js/views/search.js', 'js/views/layout.js', 'js/views/staff.js',
   'vendor/supabase.js', 'vendor/qrcode.js', 'vendor/jsQR.js',
   'fonts/Tajawal-Medium.ttf', 'fonts/Tajawal-Bold.ttf',
-  'assets/invitation-template.png',
+  'assets/invitation-template.png', 'assets/entry-pass-template.jpg',
   'assets/icons/icon-192.png', 'assets/icons/icon-512.png', 'assets/icons/maskable-512.png', 'assets/icons/apple-180.png',
 ];
 

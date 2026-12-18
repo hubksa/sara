@@ -1,6 +1,6 @@
 // كل التعامل مع Supabase يمر من هنا. كل دالة ترمي Error برسالة عربية جاهزة للعرض.
 import { sb } from './sb.js';
-import { DEFAULT_LAYOUT } from './card.js';
+import { TEMPLATES } from './card.js';
 
 export const STAFF_EMAIL_DOMAIN = 'staff.sara.local';
 
@@ -77,18 +77,31 @@ export const renameInvitation = async (id, name) => (await call(sb.from('invitat
 export const deleteInvitation = (id) => call(sb.from('invitations').delete().eq('id', id));
 
 // ---------- تنسيق البطاقة (أدمن) ----------
-export function mergeLayout(saved) {
-  const s = saved ?? {};
+// إعدادات القالب الأول في أعلى settings كما كانت (name, qr)، وكل قالب آخر تحت مفتاحه (مثل entry).
+const tplId = (tpl) => (Object.hasOwn(TEMPLATES, tpl) ? tpl : 'classic');
+
+export function mergeLayout(saved, tpl = 'classic') {
+  const t = TEMPLATES[tplId(tpl)];
+  const s = (t.id === 'classic' ? saved : saved?.[t.id]) ?? {};
   return {
-    name: { ...DEFAULT_LAYOUT.name, ...(s.name ?? {}) },
-    qr: { ...DEFAULT_LAYOUT.qr, ...(s.qr ?? {}) },
+    name: { ...t.layout.name, ...(s.name ?? {}) },
+    qr: { ...t.layout.qr, ...(s.qr ?? {}) },
   };
 }
-export async function getLayout() {
+async function getSettings() {
   const rows = await call(sb.from('card_layout').select('settings').eq('id', 1));
-  return mergeLayout(rows[0]?.settings);
+  return rows[0]?.settings ?? {};
 }
-export const saveLayout = (layout) => call(sb.from('card_layout').update({ settings: layout }).eq('id', 1));
+export async function getLayout(tpl = 'classic') {
+  return mergeLayout(await getSettings(), tpl);
+}
+export async function saveLayout(layout, tpl = 'classic') {
+  const id = tplId(tpl);
+  const own = { name: layout.name, qr: layout.qr };
+  const cur = await getSettings();
+  const settings = id === 'classic' ? { ...cur, ...own } : { ...cur, [id]: own };
+  return call(sb.from('card_layout').update({ settings }).eq('id', 1));
+}
 
 // ---------- المساعدون (أدمن) ----------
 export const listStaff = () => call(sb.from('staff').select('user_id, username, role, active, created_at').eq('role', 'helper').order('created_at'));

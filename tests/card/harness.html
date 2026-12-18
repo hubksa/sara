@@ -13,10 +13,10 @@
 
   window.cardTest = {
     api: card,
-    async render(name, token, layout) {
-      const template = await card.loadTemplate();
-      const canvas = card.renderCard({ name, token, layout: layout || card.DEFAULT_LAYOUT, template });
-      const blob = await card.cardBlob(canvas);
+    async render(name, token, layout, tpl = 'classic') {
+      const template = await card.loadTemplate(tpl);
+      const canvas = card.renderCard({ name, token, layout: layout || card.TEMPLATES[tpl].layout, template, tpl });
+      const blob = await card.cardBlob(canvas, tpl);
       return { jpeg: await blobToDataUrl(blob), type: blob.type, width: canvas.width, height: canvas.height };
     },
     async decode(dataUrl) {
@@ -28,16 +28,16 @@
       return r ? r.data : null;
     },
     // Pixels that differ from the bare template outside the name and QR boxes (scale 2, 2px margin).
-    async untouchedDiff(name, token) {
-      const template = await card.loadTemplate();
-      const layout = card.DEFAULT_LAYOUT;
-      const a = card.renderCard({ name, token, layout, template });
+    async untouchedDiff(name, token, tpl = 'classic') {
+      const template = await card.loadTemplate(tpl);
+      const layout = card.TEMPLATES[tpl].layout;
+      const a = card.renderCard({ name, token, layout, template, tpl });
       const b = document.createElement('canvas'); b.width = a.width; b.height = a.height;
       const bctx = b.getContext('2d'); bctx.imageSmoothingQuality = 'high';
       bctx.drawImage(template, 0, 0, b.width, b.height);
-      const s = a.width / 908;
-      const m = card.measureCard({ name, layout });
-      const boxes = [m.name, m.qr].map((r) => ({ x0: (r.x - 2) * s, y0: (r.y - 2) * s, x1: (r.x + r.w + 2) * s, y1: (r.y + r.h + 2) * s }));
+      const s = a.width / card.TEMPLATES[tpl].w;
+      const m = card.measureCard({ name, layout, tpl });
+      const boxes = [m.name, m.qr, ...m.texts].map((r) => ({ x0: (r.x - 2) * s, y0: (r.y - 2) * s, x1: (r.x + r.w + 2) * s, y1: (r.y + r.h + 2) * s }));
       const da = a.getContext('2d').getImageData(0, 0, a.width, a.height).data;
       const db = bctx.getImageData(0, 0, b.width, b.height).data;
       let diff = 0;
@@ -46,6 +46,28 @@
         const i = (y * a.width + x) * 4;
         if (da[i] !== db[i] || da[i + 1] !== db[i + 1] || da[i + 2] !== db[i + 2]) diff++;
       }
+      return diff;
+    },
+    // SHA-256 of the rendered pixels: proves a template's output did not change.
+    async pixelHash(name, token, tpl = 'classic') {
+      const template = await card.loadTemplate(tpl);
+      const c = card.renderCard({ name, token, layout: card.TEMPLATES[tpl].layout, template, tpl });
+      const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+      const h = await crypto.subtle.digest('SHA-256', d);
+      return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, '0')).join('');
+    },
+    // Pixels of the exported file that differ from the bare template drawn at the same size.
+    async exportVsTemplate(name, token, tpl) {
+      const template = await card.loadTemplate(tpl);
+      const t = card.TEMPLATES[tpl];
+      const canvas = card.renderCard({ name, token, layout: t.layout, template, tpl });
+      const img = await loadImg(await blobToDataUrl(await card.cardBlob(canvas, tpl)));
+      const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+      c.getContext('2d').drawImage(img, 0, 0);
+      const a = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+      const b = canvas.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+      let diff = 0;
+      for (let i = 0; i < a.length; i += 4) if (a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2]) diff++;
       return diff;
     },
   };

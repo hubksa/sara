@@ -26,11 +26,15 @@ def harness(browser):
     ctx.close()
 
 
-def card_video(harness, name, token, tag):
-    out = harness.evaluate("([n, t]) => cardTest.render(n, t)", [name, token])
+def card_video(harness, name, token, tag, tpl="classic"):
+    out = harness.evaluate("([n, t, p]) => cardTest.render(n, t, null, p)", [name, token, tpl])
     raw = base64.b64decode(out["jpeg"].split(",", 1)[1])
     card = cv2.imdecode(np.frombuffer(raw, np.uint8), cv2.IMREAD_COLOR)
-    frame = frame_from_card(card, 454 * 2, 562 * 2, 760, 570)  # the QR plus a margin, as a phone sees it
+    # the QR plus a margin, as a phone sees it
+    if tpl == "entry":
+        frame = frame_from_card(card, 390, 988, 380, 285)  # exported at 1x
+    else:
+        frame = frame_from_card(card, 454 * 2, 562 * 2, 760, 570)
     return str(write_y4m(frame, OUT / f"{tag}.y4m"))
 
 
@@ -184,4 +188,22 @@ def test_lost_reply_then_retry_shows_done_not_already(pw, harness, admin_jwt):
     page.click("#result-retry")
     assert result_state(page) == "ok", "this device's own check-in must read as done"
     assert "وقت الدخول" in page.inner_text("#result-time")
+    b.close()
+
+
+def test_entry_card_checks_in_and_the_other_card_then_reads_already(pw, harness, admin_jwt):
+    inv = sapi.create_invite(admin_jwt, P + "بطاقتان")
+    b, ctx, page = open_scanner(pw, card_video(harness, inv["name"], inv["token"], "entry", tpl="entry"))
+    assert result_state(page) == "valid"
+    assert page.inner_text("#result-name").strip() == inv["name"]
+    page.click("#confirm-checkin")
+    assert result_state(page) == "ok"
+    first = checked(admin_jwt, inv["id"])
+    assert first is not None
+    b.close()
+    # the same guest's classic invitation card carries the same code
+    b, ctx, page = open_scanner(pw, card_video(harness, inv["name"], inv["token"], "entry-classic"))
+    assert result_state(page) == "already"
+    assert page.is_hidden("#confirm-checkin")
+    assert checked(admin_jwt, inv["id"]) == first, "no second check-in"
     b.close()
