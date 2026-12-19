@@ -17,9 +17,18 @@ self.addEventListener('install', (e) => {
 });
 
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys()
-    .then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
-    .then(() => self.clients.claim()));
+  e.waitUntil((async () => {
+    const old = (await caches.keys()).filter((k) => k !== VERSION);
+    await Promise.all(old.map((k) => caches.delete(k)));
+    await self.clients.claim();
+    // تحديث فوق نسخة سابقة: الصفحات المفتوحة ما زالت تعمل بملفات تلك النسخة، وأي شاشة تُفتح الآن
+    // ستأتي من النسخة الجديدة فتختلط النسختان. تُعاد الصفحات مرة واحدة لتعمل بالنسخة الجديدة كاملة.
+    // لا انتظار للتنقل هنا: طلب الصفحة ينتظر انتهاء التفعيل نفسه.
+    if (!old.some((k) => k.startsWith('sara-'))) return;
+    for (const c of await self.clients.matchAll({ type: 'window' })) {
+      try { c.navigate(c.url).catch(() => {}); } catch { /* متصفح لا يدعم ذلك */ }
+    }
+  })());
 });
 
 self.addEventListener('fetch', (e) => {
