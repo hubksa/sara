@@ -14,6 +14,7 @@ CONDITIONS = {
     "low-1": (0.45, 0.90, 6, 1.0, 300),    # dim hall
     "low-2": (0.25, 0.80, 9, 1.3, 300),    # dark corner
     "low-3": (0.14, 0.70, 12, 1.6, 300),   # very dark
+    "low-4": (0.09, 0.65, 14, 1.8, 300),   # darker still: reported only, the limit
     "far": (1.00, 1.00, 3, 0.8, 170),      # card held further away
     "screen": (1.00, 1.00, 4, 1.0, 300),   # card shown on another phone's screen
     "whatsapp": (1.00, 1.00, 3, 0.8, 300), # card received through WhatsApp, then shown

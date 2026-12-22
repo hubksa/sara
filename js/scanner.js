@@ -16,6 +16,43 @@ export class CameraError extends Error {
   }
 }
 
+// ---------- الإضاءة الشديدة الضعف ----------
+// في الظلام يضيق مدى سطوع الرمز حتى يقارب 24 درجة، وjsQR يعدّ كل مربع صغير مداه دون ذلك فاتحاً كله، فيختفي الرمز.
+// تمديد السطوع وحده لا يفيد: يرفع التشويش فوق الحد نفسه فتمتلئ الورقة بنقاط زائفة. لذلك تُنعَّم الصورة
+// (متوسط 3×3) ثم يُضاعف سطوعها: يتجاوز الرمز الحد ويبقى التشويش دونه. هذه محاولة ثانية فقط، حين تفشل الأولى
+// والصورة معتمة، فلا أثر لها في الإضاءة العادية.
+const DARK_RANGE = 64; // صورة مدى سطوعها (بين أدنى 1% وأعلى 1%) أضيق من هذا تُعدّ معتمة
+const DARK_GAIN = 2;
+
+// يعيد false إن لم تكن الصورة معتمة؛ وإلا يكتب فيها النسخة المنعَّمة المضاعفة السطوع.
+function brightenDark(d, size, y, t) {
+  const n = size * size;
+  const hist = new Uint32Array(256);
+  for (let i = 0; i < n; i++) {
+    y[i] = (d[4 * i] * 54 + d[4 * i + 1] * 183 + d[4 * i + 2] * 19) / 256;
+    hist[y[i] | 0]++;
+  }
+  const cut = n * 0.01;
+  let lo = 0, hi = 255, acc = 0;
+  while (lo < 255 && (acc += hist[lo]) < cut) lo++;
+  acc = 0;
+  while (hi > 0 && (acc += hist[hi]) < cut) hi--;
+  if (hi - lo >= DARK_RANGE) return false;
+  for (let r = 0; r < size; r++) { // متوسط أفقي ثم رأسي، والحواف تكرر آخر بكسل
+    const o = r * size;
+    for (let x = 0; x < size; x++) t[o + x] = y[o + (x ? x - 1 : 0)] + y[o + x] + y[o + (x < size - 1 ? x + 1 : x)];
+  }
+  const k = DARK_GAIN / 9;
+  for (let r = 0; r < size; r++) {
+    const o = r * size, up = (r ? r - 1 : 0) * size, dn = (r < size - 1 ? r + 1 : r) * size;
+    for (let x = 0; x < size; x++) {
+      const i = 4 * (o + x);
+      d[i] = d[i + 1] = d[i + 2] = (t[up + x] + t[o + x] + t[dn + x]) * k; // Uint8ClampedArray يقص فوق 255
+    }
+  }
+  return true;
+}
+
 // ---------- القارئ ----------
 
 function jsqrEngine() {
@@ -25,8 +62,9 @@ function jsqrEngine() {
     const g = canvas.getContext('2d', { willReadFrequently: true });
     g.imageSmoothingEnabled = true;
     g.imageSmoothingQuality = 'high';
-    return { size, g };
+    return { size, g, y: new Float32Array(size * size), t: new Float32Array(size * size) };
   });
+  const read = (img, size) => window.jsQR(img.data, size, size, { inversionAttempts: 'dontInvert' })?.data;
   return {
     name: 'jsqr',
     async detect(src) {
@@ -35,11 +73,11 @@ function jsqrEngine() {
       if (!w || !h) return null;
       // المربع الأوسط: إطار المسح في منتصف الشاشة، ودقة أعلى للرمز من تصغير الصورة كلها.
       const side = Math.min(w, h);
-      for (const { size, g } of passes) {
+      for (const { size, g, y, t } of passes) {
         if (size > side) break;
         g.drawImage(src, (w - side) / 2, (h - side) / 2, side, side, 0, 0, size, size);
         const img = g.getImageData(0, 0, size, size);
-        const text = window.jsQR(img.data, size, size, { inversionAttempts: 'dontInvert' })?.data;
+        const text = read(img, size) || (brightenDark(img.data, size, y, t) ? read(img, size) : null);
         if (text) return text;
       }
       return null;
