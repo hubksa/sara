@@ -51,7 +51,7 @@ export async function mount(el, c) {
             arrow('nudge-up', 'أعلى', 0, -NUDGE), arrow('nudge-down', 'أسفل', 0, NUDGE),
             arrow('nudge-right', 'يمين', NUDGE, 0), arrow('nudge-left', 'يسار', -NUDGE, 0)))),
       h('label', { class: 'field' }, h('span', { class: 'field-label' }, 'حجم خط الاسم ', h('output', { id: 'name-size-out' })), nameSize),
-      h('label', { class: 'field field-inline' }, h('span', { class: 'field-label', text: 'لون الاسم والرمز' }), nameColor),
+      h('label', { class: 'field field-inline' }, h('span', { class: 'field-label', text: 'لون الاسم' }), nameColor),
       h('label', { class: 'field' }, h('span', { class: 'field-label' }, 'حجم الرمز ', h('output', { id: 'qr-size-out' })), qrSize),
       h('p', { id: 'layout-warn', class: 'form-error', role: 'alert', hidden: true, text: 'الاسم يتداخل مع الرمز. يُرجى إبعادهما حتى يبقى الرمز قابلاً للمسح.' }),
       h('div', { class: 'layout-actions' }, save, reset))));

@@ -9,6 +9,9 @@ export const TEMPLATE_H = 1280;
 const FONT_FAMILY = 'SaraCard';
 const NAME_MAX_WIDTH = 740;
 const NAME_MIN_SIZE = 18;
+// لون الرمز ثابت في القالبين: عنابي البطاقة (#440301) بدرجة أغمق، لأعلى تباين في الإضاءة الضعيفة
+// (16:1 تقريباً على خلفية الرمز)، ولا يتبع لون الاسم حتى لا يضعف الرمز إن اختير للاسم لون فاتح.
+export const QR_INK = '#1E0302';
 
 // مواضع المراكز. حجم الرمز يشمل الهامش الهادئ (4 وحدات من كل جهة).
 export const DEFAULT_LAYOUT = Object.freeze({
@@ -170,7 +173,7 @@ export function renderCard({ name, token, layout, template, tpl = 'classic', sca
     const qr = qrModules(token);
     const n = qr.getModuleCount();
     const g = qrGeometry(layout.qr, scale);
-    ctx.fillStyle = layout.name.color;
+    ctx.fillStyle = QR_INK;
     for (let r = 0; r < n; r++) {
       for (let c = 0; c < n; c++) {
         if (qr.isDark(r, c)) ctx.fillRect(g.left + (c + 4) * g.unit, g.top + (r + 4) * g.unit, g.unit, g.unit);
