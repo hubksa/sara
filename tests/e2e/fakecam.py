@@ -6,9 +6,9 @@ so it can time detection from the moment the card appears and check what happens
 import base64
 import cv2
 
-FAKE_CAMERA = r"""
+FAKE_CAMERA_JS = r"""
 (() => {
-  const W = 1280, H = 720; // what the scanner asks the camera for
+  const W = __W__, H = __H__; // 1280x720 is what the scanner asks for; a phone held upright gives 720x1280
   const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H;
   const g = canvas.getContext('2d');
   let img = null;
@@ -32,6 +32,13 @@ FAKE_CAMERA = r"""
   };
 })();
 """
+
+
+def fake_camera(w=1280, h=720):
+    return FAKE_CAMERA_JS.replace("__W__", str(w)).replace("__H__", str(h))
+
+
+FAKE_CAMERA = fake_camera()
 
 
 def data_url(img_bgr):

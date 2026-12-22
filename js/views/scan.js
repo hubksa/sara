@@ -67,6 +67,7 @@ async function start() {
   const my = gen;
   const box = root.querySelector('#camera-error');
   box.hidden = true;
+  box.parentElement.classList.remove('is-camera-off');
   try {
     const s = await startScanner(video, onText);
     if (my !== gen || !root) { s.stop(); return; } // الشاشة أُغلقت أثناء تشغيل الكاميرا
@@ -76,6 +77,7 @@ async function start() {
     if (my !== gen || !root) return;
     root.querySelector('#camera-error-text').textContent = CAMERA_MSG[e instanceof CameraError ? e.kind : 'unavailable'];
     box.hidden = false;
+    box.parentElement.classList.add('is-camera-off'); // مساحة الكاميرا تصغر ليظهر الشرح وزر التشغيل دون تمرير
   } finally {
     if (my === gen) starting = false;
   }

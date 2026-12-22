@@ -207,19 +207,28 @@ output { font-weight: 700; color: var(--ink); }
 
 /* ---------- المسح ---------- */
 .scan { display: grid; gap: 12px; justify-items: center; }
+/* مساحة الكاميرا تملأ الارتفاع المتاح (بنسبة صورة الجوال القائم 9:16 حداً أعلى) حتى يبقى التلميح ظاهراً دون تمرير */
 .scan-viewport {
-  position: relative; width: 100%; max-width: 480px; aspect-ratio: 3 / 4; overflow: hidden;
+  --scan-chrome: 162px; /* الشريط العلوي + الهوامش + التلميح */
+  position: relative; width: 100%; max-width: 560px; aspect-ratio: 9 / 16; overflow: hidden;
+  max-height: calc(100dvh - var(--scan-chrome) - env(safe-area-inset-top, 0px));
+  min-height: 320px; container-type: size;
   border-radius: 240px 240px var(--r-m) var(--r-m); /* قوس إطار الدعوة */
   background: #2a1a18; border: 1px solid var(--gold);
 }
+@media (max-width: 720px) { .scan-viewport { --scan-chrome: calc(218px + var(--safe-b)); } } /* + شريط الأقسام السفلي */
+.scan.is-camera-off .scan-viewport { max-height: calc(100dvh - var(--scan-chrome) - env(safe-area-inset-top, 0px) - 230px); } /* + صندوق الشرح */
 .scan-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* الإطار مربع في المنتصف تماماً، داخل الجزء الذي يقرؤه الماسح (المربع الأوسط من الصورة) */
 .scan-frame {
-  position: absolute; inset: 28% 16% 20%; border: 2px solid rgba(255, 248, 244, .9); border-radius: 18px;
+  position: absolute; left: 50%; top: 50%; translate: -50% -50%;
+  width: 88%; width: min(88cqw, 88cqh); aspect-ratio: 1;
+  border: 2px solid rgba(255, 248, 244, .9); border-radius: 18px;
   box-shadow: 0 0 0 100vmax rgba(42, 26, 24, .35);
 }
 .scan-hint { margin: 0; color: var(--ink-soft); text-align: center; }
 .scan-metrics { margin: 0; color: var(--ink-soft); font-size: 14px; text-align: center; font-variant-numeric: tabular-nums; }
-.camera-error { width: 100%; max-width: 480px; display: grid; gap: 12px; padding: 16px; border-radius: var(--r-s); background: var(--bad-bg); color: var(--bad); }
+.camera-error { width: 100%; max-width: 560px; display: grid; gap: 12px; padding: 16px; border-radius: var(--r-s); background: var(--bad-bg); color: var(--bad); }
 .camera-error p { margin: 0; }
 
 /* ---------- نافذة النتيجة ---------- */
