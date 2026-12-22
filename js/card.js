@@ -1,10 +1,11 @@
 // رسم البطاقة: صورة القالب + اسم المدعوة + رمز QR (+ نصوص ثابتة للقالب).
 // كل الإحداثيات بوحدات صورة القالب، والرسم الفعلي بمضاعف scale.
 
+import { qrSegments } from './payload.js';
+export { qrText, parsePayload } from './payload.js';
+
 export const TEMPLATE_W = 908;
 export const TEMPLATE_H = 1280;
-const PREFIX = 'SARA:';
-const TOKEN_RE = /^SARA:([A-Za-z0-9_-]{22})$/;
 const FONT_FAMILY = 'SaraCard';
 const NAME_MAX_WIDTH = 740;
 const NAME_MIN_SIZE = 18;
@@ -26,14 +27,15 @@ export const TEMPLATES = Object.freeze({
   }),
   // «بطاقة دخول»: تُصدَّر بأبعاد الصورة الأصلية (800×1225) وبصيغة PNG دون ضغط.
   // المواضع مقيسة من الصورة: خانة الاسم 92–588 × 651–726، وإطار الرمز من الداخل 292–489 × 895–1080.
+  // الرمز 164 = (33 وحدة + هامش 4 من كل جهة) × 4 بكسل، وهو أكبر ما يتسع له الإطار بوحدات صحيحة.
   entry: Object.freeze({
     id: 'entry', label: 'بطاقة دخول',
     src: '../assets/entry-pass-template.jpg', w: 800, h: 1225,
     scale: 1, mime: 'image/png', ext: 'png', filePrefix: 'بطاقة دخول',
-    nameMaxWidth: 440, qrMin: 148, qrMax: 185, qrStep: 1,
+    nameMaxWidth: 440, qrMin: 164, qrMax: 197, qrStep: 1,
     layout: Object.freeze({
       name: Object.freeze({ x: 340, y: 689, size: 34, color: '#6E3A36' }),
-      qr: Object.freeze({ x: 390, y: 988, size: 148 }),
+      qr: Object.freeze({ x: 390, y: 988, size: 164 }),
     }),
     texts: Object.freeze([
       Object.freeze({ text: '25 ديسمبر 2026', x: 163, y: 1160, size: 22, color: '#816059' }),
@@ -42,13 +44,6 @@ export const TEMPLATES = Object.freeze({
 });
 
 const tplOf = (id) => TEMPLATES[id] ?? TEMPLATES.classic;
-
-export const qrPayload = (token) => PREFIX + token;
-
-export function parsePayload(text) {
-  const m = TOKEN_RE.exec(String(text ?? '').trim());
-  return m ? m[1] : null;
-}
 
 let fontPromise = null;
 function loadFont() {
@@ -91,16 +86,16 @@ export function fitNameSize(ctx, name, size, maxWidth = NAME_MAX_WIDTH) {
 let measureCtx = null;
 let moduleCount = null;
 
-function qrModules(payload) {
+function qrModules(token) {
   const qr = window.qrcode(0, 'Q');
-  qr.addData(payload, 'Byte');
+  for (const [data, mode] of qrSegments(token)) qr.addData(data, mode);
   qr.make();
   return qr;
 }
 
-// عدد وحدات الرمز ثابت لأن طول المحتوى ثابت (27 بايت).
+// عدد وحدات الرمز ثابت لأن طول المحتوى ثابت.
 function getModuleCount() {
-  if (moduleCount === null) moduleCount = qrModules(PREFIX + 'A'.repeat(22)).getModuleCount();
+  if (moduleCount === null) moduleCount = qrModules('A'.repeat(22)).getModuleCount();
   return moduleCount;
 }
 
@@ -172,7 +167,7 @@ export function renderCard({ name, token, layout, template, tpl = 'classic', sca
 
   // الرمز: الوحدات الداكنة فقط، والفاتحة تبقى خلفية البطاقة نفسها.
   if (token) {
-    const qr = qrModules(qrPayload(token));
+    const qr = qrModules(token);
     const n = qr.getModuleCount();
     const g = qrGeometry(layout.qr, scale);
     ctx.fillStyle = layout.name.color;

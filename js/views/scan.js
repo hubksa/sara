@@ -1,6 +1,6 @@
 // المسح: الكاميرا ← قراءة الرمز ← عرض النتيجة ← تأكيد الحضور بضغطة.
 import { h } from '../ui.js';
-import { parsePayload } from '../card.js';
+import { parsePayload } from '../payload.js';
 import { startScanner, CameraError } from '../scanner.js';
 import { createResultSheet, stateFromReply } from '../result-sheet.js';
 

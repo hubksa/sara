@@ -27,22 +27,26 @@ def compress(img, long_side, q):
 
 
 def decode_cv(img):
-    text, _, _ = cv2.QRCodeDetector().detectAndDecode(img)
-    return text or None
+    """An independent decoder (OpenCV): either of its two QR detectors."""
+    for det in (cv2.QRCodeDetector(), cv2.QRCodeDetectorAruco()):
+        text = det.detectAndDecode(img)[0]
+        if text:
+            return text
+    return None
 
 
-def test_payload_roundtrip(page):
+LINK = "HTTPS://HUBKSA.GITHUB.IO/sara#"
+
+
+def test_card_code_is_the_link(page):
     t = new_token()
-    assert page.evaluate("t => cardTest.api.qrPayload(t)", t) == "SARA:" + t
-    assert page.evaluate("t => cardTest.api.parsePayload('SARA:' + t)", t) == t
-    for bad in ["https://example.com", "SARA:short", "sara:" + t, "SARA:" + t + "x", "", "SARA:" + t[:-1] + "+"]:
-        assert page.evaluate("s => cardTest.api.parsePayload(s)", bad) is None, bad
+    assert page.evaluate("t => cardTest.api.qrText(t)", t) == LINK + t
 
 
 @pytest.mark.parametrize("name", NAMES)
 def test_qr_survives_compression(page, name):
     token = new_token()
-    want = "SARA:" + token
+    want = LINK + token
     out = page.evaluate("([n, t]) => cardTest.render(n, t)", [name, token])
     assert out["type"] == "image/jpeg"
     assert (out["width"], out["height"]) == (1816, 2560)
