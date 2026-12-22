@@ -1,7 +1,9 @@
 // قراءة رموز QR من الكاميرا الخلفية. BarcodeDetector حين يتوفر (أسرع، وأغلبه في أندرويد)، وjsQR بديلاً.
 // بعد أول قراءة يتوقف حتى resume(). resume({ ignore }) يتجاهل البطاقة نفسها حتى تغيب عن الكاميرا.
 
-const SAMPLE = 512;        // jsQR: ضلع المربع الأوسط من الصورة بعد التصغير
+// jsQR: المربع الأوسط من الصورة بثلاثة أحجام، الأصغر أولاً. التصغير الأكبر يمحو تشويش الإضاءة الضعيفة
+// وهو الأسرع، والأكبر يقرأ البطاقة البعيدة. القياس على عشرات الرموز: tests/card/test_scan_conditions.py
+const SIZES = [256, 360, 512];
 const GAP_MS = 50;         // أقل فاصل بين محاولتين
 const ABSENT_MS = 1500;    // غياب البطاقة المتجاهَلة هذه المدة يعيدها للقراءة
 const NATIVE_FAILS = 3;    // أخطاء متتالية من BarcodeDetector قبل التحول إلى jsQR
@@ -17,8 +19,14 @@ export class CameraError extends Error {
 // ---------- القارئ ----------
 
 function jsqrEngine() {
-  const canvas = document.createElement('canvas');
-  const g = canvas.getContext('2d', { willReadFrequently: true });
+  const passes = SIZES.map((size) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = size; canvas.height = size;
+    const g = canvas.getContext('2d', { willReadFrequently: true });
+    g.imageSmoothingEnabled = true;
+    g.imageSmoothingQuality = 'high';
+    return { size, g };
+  });
   return {
     name: 'jsqr',
     async detect(src) {
@@ -27,11 +35,14 @@ function jsqrEngine() {
       if (!w || !h) return null;
       // المربع الأوسط: إطار المسح في منتصف الشاشة، ودقة أعلى للرمز من تصغير الصورة كلها.
       const side = Math.min(w, h);
-      const out = Math.min(SAMPLE, side);
-      if (canvas.width !== out) { canvas.width = out; canvas.height = out; }
-      g.drawImage(src, (w - side) / 2, (h - side) / 2, side, side, 0, 0, out, out);
-      const img = g.getImageData(0, 0, out, out);
-      return window.jsQR(img.data, out, out, { inversionAttempts: 'dontInvert' })?.data || null;
+      for (const { size, g } of passes) {
+        if (size > side) break;
+        g.drawImage(src, (w - side) / 2, (h - side) / 2, side, side, 0, 0, size, size);
+        const img = g.getImageData(0, 0, size, size);
+        const text = window.jsQR(img.data, size, size, { inversionAttempts: 'dontInvert' })?.data;
+        if (text) return text;
+      }
+      return null;
     },
   };
 }

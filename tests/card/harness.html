@@ -7,12 +7,38 @@
 <script src="../../vendor/jsQR.js" defer></script>
 <script type="module">
   import * as card from '../../js/card.js';
+  import * as scanner from '../../js/scanner.js';
 
   const blobToDataUrl = (b) => new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(b); });
   const loadImg = (src) => new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = src; });
 
+  // The previous scanner's frame step (before the link codes): whole frame scaled to 640 wide, then jsQR.
+  const oldCanvas = document.createElement('canvas');
+  function oldDecode(img) {
+    const k = Math.min(1, 640 / img.naturalWidth);
+    const w = Math.round(img.naturalWidth * k), h = Math.round(img.naturalHeight * k);
+    oldCanvas.width = w; oldCanvas.height = h;
+    const g = oldCanvas.getContext('2d', { willReadFrequently: true });
+    g.drawImage(img, 0, 0, w, h);
+    return window.jsQR(g.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: 'dontInvert' })?.data || null;
+  }
+  let detector = null;
+
   window.cardTest = {
     api: card,
+    // Camera frames through the site's scanner ('new') or the previous one ('old'): [text, ms] each.
+    async decodeFrames(urls, mode = 'new') {
+      if (!detector) detector = await scanner.createDetector();
+      const out = [];
+      for (const u of urls) {
+        const img = await loadImg(u);
+        await img.decode();
+        const t0 = performance.now();
+        const text = mode === 'old' ? oldDecode(img) : await detector.detect(img);
+        out.push([text, performance.now() - t0]);
+      }
+      return out;
+    },
     async render(name, token, layout, tpl = 'classic') {
       const template = await card.loadTemplate(tpl);
       const canvas = card.renderCard({ name, token, layout: layout || card.TEMPLATES[tpl].layout, template, tpl });
