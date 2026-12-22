@@ -128,16 +128,14 @@ export const setHelperActive = (userId, active) => manageStaff({ action: 'set_ac
 
 // ---------- المزامنة اللحظية ----------
 let channelSeq = 0;
-export function subscribeInvitations(onChange, onResubscribed) {
-  let first = true;
+// onWatching يُستدعى كلما أكد الخادم أنه يراقب الجدول («Subscribed to PostgreSQL»)، عند أول اتصال وبعد كل
+// انقطاع. التغييرات تصل أحداثاً من تلك اللحظة فقط، وما سبقها (بعد التحميل الأول أو أثناء الانقطاع) يُقرأ مرة
+// واحدة عندها. ردّ الانضمام (SUBSCRIBED) يسبق هذا التأكيد، فالقراءة عنده تترك فجوة يضيع فيها التغيير. لا طلبات دورية.
+export function subscribeInvitations(onChange, onWatching) {
   // اسم فريد لكل اشتراك: إزالة القناة السابقة غير متزامنة
   const ch = sb.channel(`invitations-live-${++channelSeq}`)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'invitations' }, (p) => onChange(p))
-    .subscribe((status) => {
-      if (status === 'SUBSCRIBED') {
-        if (!first && onResubscribed) onResubscribed();
-        first = false;
-      }
-    });
+    .on('system', {}, (p) => { if (p?.extension === 'postgres_changes' && onWatching) onWatching(); })
+    .subscribe();
   return () => { sb.removeChannel(ch); };
 }
