@@ -14,5 +14,17 @@ def preview_bytes(page, selector="#card-preview"):
 
 def decode_bytes(raw):
     img = cv2.imdecode(np.frombuffer(raw, np.uint8), cv2.IMREAD_COLOR)
-    text, _, _ = cv2.QRCodeDetector().detectAndDecode(img)
-    return text or None
+    for det in (cv2.QRCodeDetector(), cv2.QRCodeDetectorAruco()):
+        text = det.detectAndDecode(img)[0]
+        if text:
+            return text
+    return None
+
+
+def locate(img):
+    """Decoded text and corner points of the QR, from either OpenCV detector."""
+    for det in (cv2.QRCodeDetector(), cv2.QRCodeDetectorAruco()):
+        text, pts, _ = det.detectAndDecode(img)
+        if text:
+            return text, pts
+    return "", None

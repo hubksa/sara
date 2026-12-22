@@ -215,6 +215,7 @@ output { font-weight: 700; color: var(--ink); }
   box-shadow: 0 0 0 100vmax rgba(42, 26, 24, .35);
 }
 .scan-hint { margin: 0; color: var(--ink-soft); text-align: center; }
+.scan-metrics { margin: 0; color: var(--ink-soft); font-size: 14px; text-align: center; font-variant-numeric: tabular-nums; }
 .camera-error { width: 100%; max-width: 480px; display: grid; gap: 12px; padding: 16px; border-radius: var(--r-s); background: var(--bad-bg); color: var(--bad); }
 .camera-error p { margin: 0; }
 

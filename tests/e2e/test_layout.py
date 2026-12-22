@@ -3,7 +3,7 @@ import json
 import pytest
 import cv2, numpy as np
 from helpers import open_app, login_admin, DESKTOP, IPHONE
-from cardio import preview_bytes
+from cardio import preview_bytes, locate
 import sapi
 
 
@@ -122,8 +122,8 @@ def test_new_card_uses_saved_layout(browser, admin_jwt, keep_layout):
     page.click("#invite-create")
     page.wait_for_selector("#card-area:not([hidden])")
     img = cv2.imdecode(np.frombuffer(preview_bytes(page), np.uint8), cv2.IMREAD_COLOR)
-    text, pts, _ = cv2.QRCodeDetector().detectAndDecode(img)
-    assert text.startswith("SARA:")
+    text, pts = locate(img)
+    assert text.startswith("HTTPS://HUBKSA.GITHUB.IO/sara#")
     cx, cy = pts[0][:, 0].mean() / 2, pts[0][:, 1].mean() / 2  # card is rendered at 2x
     assert abs(cx - 470) < 6 and abs(cy - 570) < 6, (cx, cy)
     ctx.close()
@@ -168,8 +168,8 @@ def test_each_template_has_its_own_saved_layout(browser, admin_jwt, keep_layout)
     classic_before = current(page)
     pick_template(page, "entry")
     e = current(page)
-    assert e["qr"]["size"] == 148 and e["name"]["x"] == 340, "entry defaults fit its own frames"
-    assert page.get_attribute("#qr-size", "min") == "148" and page.get_attribute("#qr-size", "max") == "185"
+    assert e["qr"]["size"] == 164 and e["name"]["x"] == 340, "entry defaults fit its own frames"
+    assert page.get_attribute("#qr-size", "min") == "164" and page.get_attribute("#qr-size", "max") == "197"
     set_range(page, "#name-size", 28)
     page.click("#nudge-up")
     save(page)
@@ -201,7 +201,7 @@ def test_switching_template_with_unsaved_changes_asks_first(browser, keep_layout
 def test_new_entry_card_uses_saved_entry_layout(browser, admin_jwt, keep_layout):
     s, b = sapi.rest(admin_jwt, "GET", "card_layout?id=eq.1&select=settings")
     settings = dict(b[0]["settings"])
-    settings["entry"] = {"name": {"x": 340, "y": 689, "size": 30, "color": "#6E3A36"}, "qr": {"x": 394, "y": 984, "size": 148}}
+    settings["entry"] = {"name": {"x": 340, "y": 689, "size": 30, "color": "#6E3A36"}, "qr": {"x": 394, "y": 984, "size": 164}}
     sapi.rest(admin_jwt, "PATCH", "card_layout?id=eq.1", {"settings": settings})
     ctx, page = open_app(browser)
     login_admin(page)
@@ -212,8 +212,8 @@ def test_new_entry_card_uses_saved_entry_layout(browser, admin_jwt, keep_layout)
     page.wait_for_selector("#card-preview[src^='blob:']")
     page.wait_for_function("document.querySelector('#card-save').download.endsWith('.png')")
     img = cv2.imdecode(np.frombuffer(preview_bytes(page), np.uint8), cv2.IMREAD_COLOR)
-    text, pts, _ = cv2.QRCodeDetector().detectAndDecode(img)
-    assert text.startswith("SARA:")
+    text, pts = locate(img)
+    assert text.startswith("HTTPS://HUBKSA.GITHUB.IO/sara#")
     cx, cy = pts[0][:, 0].mean(), pts[0][:, 1].mean()  # entry card is exported at 1x
     assert abs(cx - 394) < 4 and abs(cy - 984) < 4, (cx, cy)
     ctx.close()

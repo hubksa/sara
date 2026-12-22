@@ -26,6 +26,8 @@ def test_site_holds_every_cached_file_and_nothing_private(tmp_path):
     shell = re.findall(r"'([^']+)'", re.search(r"const SHELL = \[(.*?)\];", (out / "sw.js").read_text(encoding="utf-8"), re.S).group(1))
     missing = [f for f in shell if f not in ("./",) and f not in files]
     assert not missing, missing
+    uncached = sorted(f for f in files if f.endswith(".js") and f not in shell and f != "sw.js")
+    assert not uncached, f"app files missing from the offline list in sw.js: {uncached}"
     for bad in ("docs/", "tests/", "supabase/", "_dev/", ".superpowers/", ".github/", "scripts/", "test-output/"):
         assert not any(f.startswith(bad) for f in files), bad
     assert not any(f.endswith((".md", ".py", ".pyc", ".mjs", ".sh", ".log", ".env")) for f in files), sorted(files)

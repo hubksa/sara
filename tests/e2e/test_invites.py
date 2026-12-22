@@ -6,6 +6,7 @@ from cardio import preview_bytes, decode_bytes
 import sapi
 
 P = sapi.TEST_PREFIX
+LINK = "HTTPS://HUBKSA.GITHUB.IO/sara#"
 
 
 def db_by_name(jwt, name):
@@ -42,7 +43,7 @@ def test_create_shows_card_with_real_token(browser, admin_jwt):
     create(page, P + "هند")
     rows = db_by_name(admin_jwt, P + "هند")
     assert len(rows) == 1
-    assert decode_bytes(preview_bytes(page)) == "SARA:" + rows[0]["token"]
+    assert decode_bytes(preview_bytes(page)) == LINK + rows[0]["token"]
     assert page.locator(".invite-row", has_text=P + "هند").count() == 1
     assert page.input_value("#invite-name") == "", "name field clears after creating"
     assert not page.errors, page.errors
@@ -58,7 +59,7 @@ def test_save_downloads_jpeg(browser, admin_jwt):
     assert dl.suggested_filename == f"دعوة-{P}ريم.jpg"
     raw = open(dl.path(), "rb").read()
     assert raw[:3] == b"\xff\xd8\xff"
-    assert decode_bytes(raw) == "SARA:" + db_by_name(admin_jwt, P + "ريم")[0]["token"]
+    assert decode_bytes(raw) == LINK + db_by_name(admin_jwt, P + "ريم")[0]["token"]
     ctx.close()
 
 
@@ -72,7 +73,7 @@ def test_rename_keeps_same_qr(browser, admin_jwt):
     page.click(".dialog [data-ok]")
     page.wait_for_selector(f".invite-row:has-text('{P}لمى العمري')")
     page.wait_for_function("n => document.querySelector('.card-preview-name').textContent.trim() === n", arg=P + "لمى العمري")
-    assert decode_bytes(preview_bytes(page)) == "SARA:" + token
+    assert decode_bytes(preview_bytes(page)) == LINK + token
     assert db_by_name(admin_jwt, P + "لمى العمري")[0]["token"] == token
     ctx.close()
 
@@ -118,19 +119,19 @@ def test_template_choice_at_create_and_same_code_in_both(browser, admin_jwt):
     page.click("#invite-tpl [data-tpl=entry]")
     create(page, P + "دخول")
     token = db_by_name(admin_jwt, P + "دخول")[0]["token"]
-    assert preview_info(page) == ("png", (800, 1225), "SARA:" + token)
+    assert preview_info(page) == ("png", (800, 1225), LINK + token)
     assert page.get_attribute("#card-save", "download") == "بطاقة دخول-" + P + "دخول.png"
     # switching template re-issues the same invitation's card in the other design
     page.click("#invite-tpl [data-tpl=classic]")
     page.wait_for_function("document.querySelector('#card-save').download.endsWith('.jpg')")
-    assert preview_info(page) == ("jpeg", (1816, 2560), "SARA:" + token)
+    assert preview_info(page) == ("jpeg", (1816, 2560), LINK + token)
     assert page.get_attribute("#card-save", "download") == "دعوة-" + P + "دخول.jpg"
     # cards opened from the list use the selected template too
     page.click("#invite-tpl [data-tpl=entry]")
     page.wait_for_function("document.querySelector('#card-save').download.endsWith('.png')")
     page.locator(".invite-row", has_text=P + "دخول").locator("[data-act=card]").click()
     page.wait_for_function("document.querySelector('#card-save').download.endsWith('.png')")
-    assert preview_info(page)[2] == "SARA:" + token
+    assert preview_info(page)[2] == LINK + token
     assert len(db_by_name(admin_jwt, P + "دخول")) == 1, "switching template never creates a second invitation"
     assert not page.errors, page.errors
     ctx.close()

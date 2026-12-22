@@ -3,7 +3,7 @@
 const VERSION = 'sara-dev';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
-  'js/app.js', 'js/api.js', 'js/sb.js', 'js/config.js', 'js/ui.js', 'js/format.js', 'js/card.js',
+  'js/app.js', 'js/api.js', 'js/sb.js', 'js/config.js', 'js/ui.js', 'js/format.js', 'js/card.js', 'js/payload.js',
   'js/scanner.js', 'js/result-sheet.js',
   'js/views/dashboard.js', 'js/views/invites.js', 'js/views/scan.js', 'js/views/search.js', 'js/views/layout.js', 'js/views/staff.js',
   'vendor/supabase.js', 'vendor/qrcode.js', 'vendor/jsQR.js',
