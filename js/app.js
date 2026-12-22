@@ -1,6 +1,7 @@
 import { sb } from './sb.js';
 import * as api from './api.js';
 import { h, toast } from './ui.js';
+import { tokenFromHash } from './payload.js';
 
 const TABS = [
   { id: 'dashboard', label: 'الرئيسية', admin: true, load: () => import('./views/dashboard.js') },
@@ -36,6 +37,11 @@ let me = null;
 let active = null; // { id, view }
 let navToken = 0;
 
+// رابط البطاقة من كاميرا الجوال: /sara/#الرمز. يُحفظ في الذاكرة فقط ويُزال من شريط العنوان فوراً،
+// ولا يُستخدم إلا بعد تسجيل دخول الموظف (الأدمن أو المساعد).
+let linkToken = tokenFromHash(location.hash);
+if (linkToken) history.replaceState(null, '', location.pathname + location.search);
+
 const allowedTabs = () => TABS.filter((t) => !t.admin || me?.role === 'admin');
 
 function showLogin(message) {
@@ -46,7 +52,19 @@ function showLogin(message) {
   const err = $('login-error');
   err.textContent = message ?? '';
   err.hidden = !message;
+  // من فتح البطاقة ليس موظفاً غالباً: عبارة للمدعوة وزر لدخول الموظفين، دون أي بيانات عنها.
+  const note = !!linkToken && !message;
+  $('card-note').hidden = !note;
+  $('login-sub').hidden = note;
+  $('login-form').hidden = note;
 }
+
+$('staff-login').addEventListener('click', () => {
+  $('card-note').hidden = true;
+  $('login-sub').hidden = false;
+  $('login-form').hidden = false;
+  $('login-user').focus();
+});
 
 function unmountCurrent() {
   if (active?.view?.unmount) active.view.unmount();
@@ -54,7 +72,7 @@ function unmountCurrent() {
   $('view').replaceChildren();
 }
 
-async function navigate(id) {
+async function navigate(id, extra = {}) {
   const tabs = allowedTabs();
   const tab = tabs.find((t) => t.id === id) ?? tabs[0];
   if (active?.id === tab.id) return; // التبويب الحالي: لا إعادة تحميل
@@ -71,7 +89,7 @@ async function navigate(id) {
   const root = h('div', { class: `screen screen-${tab.id}` });
   $('view').replaceChildren(root);
   active = { id: tab.id, view: mod };
-  await mod.mount(root, { me, api, toast, signOutForced });
+  await mod.mount(root, { me, api, toast, signOutForced, ...extra });
 }
 
 async function signOutForced(message) {
@@ -86,6 +104,9 @@ function showApp() {
   $('tabs').replaceChildren(...allowedTabs().map((t) =>
     h('button', { type: 'button', class: 'tab', 'data-tab': t.id, onclick: () => navigate(t.id) },
       icon(t.id), h('span', { class: 'tab-label', text: t.label }))));
+  const token = linkToken;
+  linkToken = null;
+  if (token) { navigate('scan', { token }); return; } // نتيجة الدعوة مباشرة، ثم المسح من الموقع
   const fromHash = location.hash.slice(1);
   navigate(fromHash || (me.role === 'admin' ? 'dashboard' : 'scan'));
 }
