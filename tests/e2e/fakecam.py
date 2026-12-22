@@ -8,7 +8,7 @@ import cv2
 
 FAKE_CAMERA = r"""
 (() => {
-  const W = 640, H = 480;
+  const W = 1280, H = 720; // what the scanner asks the camera for
   const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H;
   const g = canvas.getContext('2d');
   let img = null;
@@ -18,7 +18,10 @@ FAKE_CAMERA = r"""
   };
   function paint() {
     g.fillStyle = '#7d7468'; g.fillRect(0, 0, W, H);  // a table top, no code in view
-    if (img) g.drawImage(img, 0, 0, W, H);
+    if (img) { // fill the frame, keeping the image's proportions (cropped at the edges if needed)
+      const k = Math.max(W / img.naturalWidth, H / img.naturalHeight), w = img.naturalWidth * k, h = img.naturalHeight * k;
+      g.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
+    }
   }
   paint();
   setInterval(paint, 33);
