@@ -56,6 +56,7 @@ def test_service_worker_offline_shell_and_clean_cache(browser):
     assert cached, "shell must be cached"
     leaked = [u for u in cached if ".supabase.co" in u]  # data from the project, not the bundled library file
     assert not leaked, leaked
-    assert any(u.endswith("assets/invitation-template.png") for u in cached)
+    assert any(u.endswith("assets/entry-pass-template.png") for u in cached)
+    assert not any("invitation-template" in u or u.endswith(".jpg") for u in cached), "the old template is no longer cached"
     ctx.set_offline(False)
     ctx.close()

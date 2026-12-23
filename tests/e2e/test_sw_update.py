@@ -12,7 +12,7 @@ from env import ROOT
 from helpers import IPHONE, login_admin
 import sapi
 
-OLD_REF = os.environ.get("SARA_OLD_REF", "v1-before-entry-template")
+OLD_REF = os.environ.get("SARA_OLD_REF", "v2-before-scan-links")
 P = sapi.TEST_PREFIX
 
 
@@ -103,8 +103,8 @@ def _wait_for_caches(page, want, timeout=30):
 
 
 def test_previous_version_device_moves_to_new_code_and_keeps_layouts(browser, sites, admin_jwt, keep_layout):
-    classic = {"name": {"x": 454, "y": 440, "size": 40, "color": "#440301"}, "qr": {"x": 454, "y": 570, "size": 210}}
-    sapi.rest(admin_jwt, "PATCH", "card_layout?id=eq.1", {"settings": classic})
+    legacy = {"name": {"x": 454, "y": 440, "size": 40, "color": "#440301"}, "qr": {"x": 454, "y": 570, "size": 210}}  # saved with the old template
+    sapi.rest(admin_jwt, "PATCH", "card_layout?id=eq.1", {"settings": legacy})
     srv = _Server(sites["old"])
     ctx = browser.new_context(locale="ar-SA", timezone_id="Asia/Riyadh", **IPHONE)
     try:
@@ -128,27 +128,26 @@ def test_previous_version_device_moves_to_new_code_and_keeps_layouts(browser, si
         # The screens changed by this version must work, with no error from mixed old/new files.
         page.click("#tabs .tab[data-tab=invites]")
         try:
-            page.wait_for_selector("#invite-tpl .seg[data-tpl=entry]", timeout=10000)
+            page.wait_for_selector("#invite-name", timeout=10000)
         except Exception:
             raise AssertionError(f"new invites screen did not appear; errors={errors}") from None
-        page.click("#invite-tpl .seg[data-tpl=entry]")
+        assert page.locator("#invite-tpl").count() == 0, "the template picker is gone after the update"
         page.fill("#invite-name", P + "تحديث")
         page.click("#invite-create")
         page.wait_for_selector("#card-preview[src^='blob:']", timeout=15000)
         size = page.eval_on_selector("#card-preview", "i => i.decode().then(() => [i.naturalWidth, i.naturalHeight])")
-        assert size == [800, 1225]
+        assert size == [1013, 1552]
 
         page.click("#tabs .tab[data-tab=layout]")
-        page.wait_for_selector("#layout-tpl .seg[data-tpl=entry]", timeout=10000)
-        page.click("#layout-tpl .seg[data-tpl=entry]")
-        page.wait_for_selector("#layout-canvas[data-tpl=entry]")
+        page.wait_for_selector("#layout-canvas[data-layout]", timeout=10000)
+        assert page.locator("#layout-tpl").count() == 0
         page.eval_on_selector("#name-size", "el => { el.value = 30; el.dispatchEvent(new Event('input', { bubbles: true })); }")
         page.click("#layout-save")
         page.wait_for_function("document.querySelector('#toast')?.textContent.includes('تم حفظ التنسيق')", timeout=15000)
 
         s, b = sapi.rest(admin_jwt, "GET", "card_layout?id=eq.1&select=settings")
         saved = b[0]["settings"]
-        assert saved["name"] == classic["name"] and saved["qr"] == classic["qr"], "classic layout was overwritten"
+        assert saved["name"] == legacy["name"] and saved["qr"] == legacy["qr"], "earlier saved layout data was overwritten"
         assert saved["entry"]["name"]["size"] == 30
         assert errors == []
     finally:

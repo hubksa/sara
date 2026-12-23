@@ -1,4 +1,4 @@
-"""The code is drawn in its own dark ink on both templates, for the most contrast in dim light,
+"""The code is drawn in its own dark ink, for the most contrast in dim light,
 whatever colour the name is given in the layout screen."""
 import pytest
 
@@ -26,11 +26,11 @@ def contrast(a, b):
     return (hi + 0.05) / (lo + 0.05)
 
 
-@pytest.mark.parametrize("tpl", ["classic", "entry"])
 @pytest.mark.parametrize("name_color", [None, "#CA908E"])  # the default name colour, and a light one
-def test_code_ink_is_dark_and_warm(page, tpl, name_color):
+def test_code_ink_is_dark_and_warm(page, name_color):
+    tpl = "entry"
     r = page.evaluate(INK_JS, [tpl, name_color])
     ink, paper = r["ink"], r["paper"]
-    # before: classic 13.9:1 (#440301), entry 7.1:1 (#6E3A36)
+    # the name colour (#6E3A36) alone would give about 7:1
     assert contrast(ink, paper) >= 15, (tpl, ink, paper, round(contrast(ink, paper), 2))
     assert ink[0] > ink[1] and ink[0] > ink[2], f"ink {ink} should stay in the card's burgundy family"

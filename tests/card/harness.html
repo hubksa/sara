@@ -39,7 +39,7 @@
       }
       return out;
     },
-    async render(name, token, layout, tpl = 'classic') {
+    async render(name, token, layout, tpl = 'entry') {
       const template = await card.loadTemplate(tpl);
       const canvas = card.renderCard({ name, token, layout: layout || card.TEMPLATES[tpl].layout, template, tpl });
       const blob = await card.cardBlob(canvas, tpl);
@@ -54,7 +54,7 @@
       return r ? r.data : null;
     },
     // Pixels that differ from the bare template outside the name and QR boxes (scale 2, 2px margin).
-    async untouchedDiff(name, token, tpl = 'classic') {
+    async untouchedDiff(name, token, tpl = 'entry') {
       const template = await card.loadTemplate(tpl);
       const layout = card.TEMPLATES[tpl].layout;
       const a = card.renderCard({ name, token, layout, template, tpl });
@@ -75,7 +75,7 @@
       return diff;
     },
     // SHA-256 of the rendered pixels: proves a template's output did not change.
-    async pixelHash(name, token, tpl = 'classic') {
+    async pixelHash(name, token, tpl = 'entry') {
       const template = await card.loadTemplate(tpl);
       const c = card.renderCard({ name, token, layout: card.TEMPLATES[tpl].layout, template, tpl });
       const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;

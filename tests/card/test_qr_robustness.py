@@ -1,12 +1,6 @@
-"""The QR on the final card must decode after WhatsApp-like resizing and JPEG compression."""
+"""Helpers for decoding the card's QR after WhatsApp-like resizing and JPEG compression (the card itself is tested in test_entry_template.py)."""
 import base64, secrets
 import cv2, numpy as np
-import pytest
-
-NAMES = ["سارة", "نورة بنت عبدالله بن محمد آل سعود القحطاني", "رَيْمَا الشَّهْرِي"]
-# (long side px, JPEG quality); None = the exported file itself
-MUST_PASS = [None, (1600, 80), (1280, 70), (1024, 60)]
-REPORT_ONLY = [(800, 50)]
 
 
 def new_token():
@@ -41,26 +35,3 @@ LINK = "HTTPS://HUBKSA.GITHUB.IO/sara#"
 def test_card_code_is_the_link(page):
     t = new_token()
     assert page.evaluate("t => cardTest.api.qrText(t)", t) == LINK + t
-
-
-@pytest.mark.parametrize("name", NAMES)
-def test_qr_survives_compression(page, name):
-    token = new_token()
-    want = LINK + token
-    out = page.evaluate("([n, t]) => cardTest.render(n, t)", [name, token])
-    assert out["type"] == "image/jpeg"
-    assert (out["width"], out["height"]) == (1816, 2560)
-    base = data_url_to_img(out["jpeg"])
-    for v in MUST_PASS + REPORT_ONLY:
-        if v is None:
-            img, url = base, out["jpeg"]
-        else:
-            img, url = compress(base, *v)
-        got_cv = decode_cv(img)
-        got_js = page.evaluate("u => cardTest.decode(u)", url)
-        label = f"{name[:10]} {v}"
-        if v in REPORT_ONLY:
-            print(f"[report] {label}: cv={got_cv == want} js={got_js == want}")
-            continue
-        assert got_cv == want, f"OpenCV failed at {label}: {got_cv!r}"
-        assert got_js == want, f"jsQR failed at {label}: {got_js!r}"

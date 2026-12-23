@@ -15,7 +15,7 @@ import sapi
 
 N = int(os.environ.get("SARA_QUEUE_N", "20"))
 REPORT = Path(__file__).resolve().parents[2] / "test-output" / "scan-e2e-report.md"
-QR = {"classic": ((454 * 2, 562 * 2), 41 * 9), "entry": ((390, 988), 41 * 4)}
+QR = {"entry": ((494, 1253), 41 * 5)}
 
 
 def data_url_to_img(url):
@@ -34,7 +34,7 @@ def test_a_queue_of_guests_is_checked_in_one_after_another(browser, harness, adm
     ctx, page = open_scan(browser)
     rows = []
     for i, inv in enumerate(invs):
-        tpl = "entry" if i % 2 else "classic"
+        tpl = "entry"
         cond = ["normal", "low-1", "screen", "whatsapp"][i % 4]
         show(page, camera_view(harness, inv, tpl, rng, cond))
         assert state(page) == "valid", f"guest {i}"

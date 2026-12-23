@@ -122,7 +122,7 @@ def harness(browser):
     ctx.close()
 
 
-QR = {"classic": ((908, 1124), 41 * 9), "entry": ((390, 988), 41 * 4)}  # centre and side in card pixels
+QR = {"entry": ((494, 1253), 41 * 5)}  # centre and side in card pixels
 
 
 @pytest.mark.parametrize("tpl", list(QR))

@@ -23,12 +23,10 @@ def harness(browser):
     ctx.close()
 
 
-def card_frame(harness, name, token, tpl="classic"):
+def card_frame(harness, name, token, tpl="entry"):
     out = harness.evaluate("([n, t, p]) => cardTest.render(n, t, null, p)", [name, token, tpl])
     card = cv2.imdecode(np.frombuffer(base64.b64decode(out["jpeg"].split(",", 1)[1]), np.uint8), cv2.IMREAD_COLOR)
-    if tpl == "entry":
-        return frame_from_card(card, 390, 988, 380, 285)
-    return frame_from_card(card, 454 * 2, 562 * 2, 760, 570)
+    return frame_from_card(card, 494, 1253, 475, 356)
 
 
 def open_scan(browser, query="", init=""):
@@ -56,8 +54,8 @@ def scanning(page, timeout=5000):
     page.wait_for_selector("#scan-result[hidden]", state="attached", timeout=timeout)
 
 
-@pytest.mark.parametrize("tpl", ["classic", "entry"])
-def test_link_card_confirm_then_scanning_resumes_and_the_same_card_is_not_read_again(browser, harness, admin_jwt, tpl):
+def test_link_card_confirm_then_scanning_resumes_and_the_same_card_is_not_read_again(browser, harness, admin_jwt):
+    tpl = "entry"
     inv = sapi.create_invite(admin_jwt, P + "استئناف-" + tpl)
     ctx, page = open_scan(browser)
     show(page, card_frame(harness, inv["name"], inv["token"], tpl))

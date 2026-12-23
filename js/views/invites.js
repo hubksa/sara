@@ -1,23 +1,18 @@
 // الدعوات: إنشاء، معاينة البطاقة، حفظ ومشاركة، تعديل الاسم، حذف.
 import { h, confirmDialog, promptDialog } from '../ui.js';
-import { TEMPLATES, loadTemplate, renderCard, cardBlob, cardFileName } from '../card.js';
+import { TEMPLATES, TEMPLATE_ID, loadTemplate, renderCard, cardBlob, cardFileName } from '../card.js';
 import { fmtTime, normalizeAr } from '../format.js';
 
-let ctx, root, items = [], layouts = {}, current = null, previewUrl = null, unsubscribe = null, reloadTimer = null;
-let tpl = 'classic', showSeq = 0;
+let ctx, root, items = [], layout = null, current = null, previewUrl = null, unsubscribe = null, reloadTimer = null;
+const tpl = TEMPLATE_ID;
+let showSeq = 0;
 
 export async function mount(el, c) {
   ctx = c; root = el;
   const nameInput = h('input', { id: 'invite-name', type: 'text', maxlength: 100, autocomplete: 'off', enterkeyhint: 'done' });
   const createBtn = h('button', { id: 'invite-create', type: 'submit', class: 'btn btn-primary', disabled: true, text: 'إنشاء الدعوة' });
   nameInput.addEventListener('input', () => { createBtn.disabled = !nameInput.value.trim(); });
-  const tplPicker = h('div', { class: 'field' },
-    h('span', { class: 'field-label', id: 'invite-tpl-label', text: 'القالب' }),
-    h('div', { id: 'invite-tpl', class: 'segs', role: 'group', 'aria-labelledby': 'invite-tpl-label' },
-      ...Object.values(TEMPLATES).map((t) => h('button', { type: 'button', class: 'seg', 'data-tpl': t.id,
-        'aria-pressed': String(t.id === tpl), text: t.label, onclick: () => selectTemplate(t.id) }))));
   const form = h('form', { id: 'invite-form', class: 'compose' },
-    tplPicker,
     h('label', { class: 'field' }, h('span', { class: 'field-label', text: 'اسم المدعوة' }), nameInput),
     createBtn);
   form.addEventListener('submit', (e) => { e.preventDefault(); onCreate(nameInput, createBtn); });
@@ -32,7 +27,7 @@ export async function mount(el, c) {
         form,
         h('section', { id: 'card-area', class: 'card-area', hidden: true, 'aria-live': 'polite' },
           h('p', { class: 'card-preview-name' }),
-          h('img', { id: 'card-preview', class: 'card-preview', alt: '', width: 908, height: 1280 }),
+          h('img', { id: 'card-preview', class: 'card-preview', alt: '', width: TEMPLATES[tpl].w, height: TEMPLATES[tpl].h }),
           h('div', { class: 'card-actions' },
             h('a', { id: 'card-save', class: 'btn btn-primary', role: 'button', text: 'حفظ الصورة' }),
             h('button', { id: 'card-share', type: 'button', class: 'btn', hidden: true, text: 'مشاركة', onclick: onShare })))),
@@ -43,7 +38,7 @@ export async function mount(el, c) {
         h('ul', { id: 'invite-list', class: 'invite-list' }))));
 
   if (matchMedia('(pointer: fine)').matches) nameInput.focus(); // لا تركيز تلقائي على الجوال
-  await Promise.all([loadLayout(tpl), reload(), loadTemplate(tpl).catch(() => {})]);
+  await Promise.all([loadLayout(), reload(), loadTemplate(tpl).catch(() => {})]);
   unsubscribe = ctx.api.subscribeInvitations(scheduleReload, reload);
 }
 
@@ -51,19 +46,11 @@ export function unmount() {
   if (unsubscribe) unsubscribe();
   clearTimeout(reloadTimer);
   if (previewUrl) URL.revokeObjectURL(previewUrl);
-  unsubscribe = null; previewUrl = null; current = null; items = []; layouts = {}; root = null;
+  unsubscribe = null; previewUrl = null; current = null; items = []; layout = null; root = null;
 }
 
-async function loadLayout(t) {
-  try { layouts[t] = await ctx.api.getLayout(t); } catch (e) { ctx.toast(e.message, { error: true }); }
-}
-
-// القالب المختار يُستخدم للبطاقة الجديدة ولأي بطاقة تُفتح من القائمة. الرمز نفسه في كل القوالب.
-function selectTemplate(id) {
-  if (!root || id === tpl) return;
-  tpl = id;
-  for (const b of root.querySelectorAll('#invite-tpl .seg')) b.setAttribute('aria-pressed', String(b.dataset.tpl === id));
-  if (current) showCard(current.inv, false);
+async function loadLayout() {
+  try { layout = await ctx.api.getLayout(); } catch (e) { ctx.toast(e.message, { error: true }); }
 }
 
 function scheduleReload() {
@@ -117,12 +104,12 @@ async function onCreate(input, btn) {
 
 async function showCard(inv, scroll) {
   if (!root) return;
-  const my = ++showSeq; // آخر طلب يفوز عند تبديل القالب بسرعة
+  const my = ++showSeq; // آخر طلب يفوز
   const t = tpl;
   try {
     const template = await loadTemplate(t);
-    if (!layouts[t]) await loadLayout(t);
-    const canvas = renderCard({ name: inv.name, token: inv.token, layout: layouts[t], template, tpl: t });
+    if (!layout) await loadLayout();
+    const canvas = renderCard({ name: inv.name, token: inv.token, layout, template, tpl: t });
     const blob = await cardBlob(canvas, t);
     if (!root || my !== showSeq) return;
     if (previewUrl) URL.revokeObjectURL(previewUrl);

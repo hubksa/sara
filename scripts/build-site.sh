@@ -15,7 +15,7 @@ cp js/*.js "$OUT"/js/
 cp js/views/*.js "$OUT"/js/views/
 cp vendor/*.js vendor/LICENSE-*.txt "$OUT"/vendor/
 cp fonts/*.ttf fonts/OFL.txt "$OUT"/fonts/
-cp assets/invitation-template.png assets/entry-pass-template.jpg "$OUT"/assets/
+cp assets/entry-pass-template.png "$OUT"/assets/
 cp assets/icons/*.png "$OUT"/assets/icons/
 
 sed -i "s/^const VERSION = '[^']*';/const VERSION = 'sara-${SHA:0:12}';/" "$OUT/sw.js"

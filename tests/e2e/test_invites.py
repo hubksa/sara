@@ -50,15 +50,15 @@ def test_create_shows_card_with_real_token(browser, admin_jwt):
     ctx.close()
 
 
-def test_save_downloads_jpeg(browser, admin_jwt):
+def test_save_downloads_lossless_png(browser, admin_jwt):
     ctx, page = open_invites(browser, DESKTOP)
     create(page, P + "ريم")
     with page.expect_download() as d:
         page.click("#card-save")
     dl = d.value
-    assert dl.suggested_filename == f"دعوة-{P}ريم.jpg"
+    assert dl.suggested_filename == f"بطاقة دخول-{P}ريم.png"
     raw = open(dl.path(), "rb").read()
-    assert raw[:3] == b"\xff\xd8\xff"
+    assert raw[:4] == b"\x89PNG"
     assert decode_bytes(raw) == LINK + db_by_name(admin_jwt, P + "ريم")[0]["token"]
     ctx.close()
 
@@ -113,33 +113,24 @@ def preview_info(page):
     return kind, (img.shape[1], img.shape[0]), decode_bytes(raw)
 
 
-def test_template_choice_at_create_and_same_code_in_both(browser, admin_jwt):
+def test_there_is_one_card_and_no_template_choice(browser, admin_jwt):
     ctx, page = open_invites(browser)
-    assert page.get_attribute("#invite-tpl [data-tpl=classic]", "aria-pressed") == "true", "first template stays the default"
-    page.click("#invite-tpl [data-tpl=entry]")
+    assert page.locator("#invite-tpl, [data-tpl]").count() == 0, "no template picker on the invitations screen"
     create(page, P + "دخول")
     token = db_by_name(admin_jwt, P + "دخول")[0]["token"]
-    assert preview_info(page) == ("png", (800, 1225), LINK + token)
+    assert preview_info(page) == ("png", (1013, 1552), LINK + token)
     assert page.get_attribute("#card-save", "download") == "بطاقة دخول-" + P + "دخول.png"
-    # switching template re-issues the same invitation's card in the other design
-    page.click("#invite-tpl [data-tpl=classic]")
-    page.wait_for_function("document.querySelector('#card-save').download.endsWith('.jpg')")
-    assert preview_info(page) == ("jpeg", (1816, 2560), LINK + token)
-    assert page.get_attribute("#card-save", "download") == "دعوة-" + P + "دخول.jpg"
-    # cards opened from the list use the selected template too
-    page.click("#invite-tpl [data-tpl=entry]")
-    page.wait_for_function("document.querySelector('#card-save').download.endsWith('.png')")
+    # a card opened from the list is the same card with the same code, and no second invitation appears
     page.locator(".invite-row", has_text=P + "دخول").locator("[data-act=card]").click()
     page.wait_for_function("document.querySelector('#card-save').download.endsWith('.png')")
-    assert preview_info(page)[2] == LINK + token
-    assert len(db_by_name(admin_jwt, P + "دخول")) == 1, "switching template never creates a second invitation"
+    assert preview_info(page) == ("png", (1013, 1552), LINK + token)
+    assert len(db_by_name(admin_jwt, P + "دخول")) == 1
     assert not page.errors, page.errors
     ctx.close()
 
 
-def test_entry_card_can_be_shared_as_file(browser, admin_jwt):
+def test_card_can_be_shared_as_file(browser, admin_jwt):
     ctx, page = open_invites(browser)
-    page.click("#invite-tpl [data-tpl=entry]")
     create(page, P + "مشاركة-دخول")
     ok = page.evaluate("""async () => {
         const b = await (await fetch(document.querySelector('#card-preview').src)).blob();

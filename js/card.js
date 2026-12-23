@@ -4,49 +4,34 @@
 import { qrSegments } from './payload.js';
 export { qrText, parsePayload } from './payload.js';
 
-export const TEMPLATE_W = 908;
-export const TEMPLATE_H = 1280;
+export const TEMPLATE_ID = 'entry'; // قالب واحد؛ المعرّف مفتاح تنسيقه المحفوظ في card_layout
 const FONT_FAMILY = 'SaraCard';
-const NAME_MAX_WIDTH = 740;
 const NAME_MIN_SIZE = 18;
-// لون الرمز ثابت في القالبين: عنابي البطاقة (#440301) بدرجة أغمق، لأعلى تباين في الإضاءة الضعيفة
+// لون الرمز ثابت: عنابي البطاقة (#440301) بدرجة أغمق، لأعلى تباين في الإضاءة الضعيفة
 // (16:1 تقريباً على خلفية الرمز)، ولا يتبع لون الاسم حتى لا يضعف الرمز إن اختير للاسم لون فاتح.
 export const QR_INK = '#1E0302';
 
-// مواضع المراكز. حجم الرمز يشمل الهامش الهادئ (4 وحدات من كل جهة).
-export const DEFAULT_LAYOUT = Object.freeze({
-  name: Object.freeze({ x: 454, y: 436, size: 38, color: '#440301' }),
-  qr: Object.freeze({ x: 454, y: 562, size: 200 }),
-});
-
-// القوالب. الرمز نفسه للمدعوة في كل القوالب، فالحضور واحد مهما كانت البطاقة.
+// «بطاقة دخول»: تُصدَّر بأبعاد الصورة الأصلية (1013×1552) وبصيغة PNG دون ضغط.
+// المواضع مقيسة من الصورة: خانة الاسم من الداخل 119–742 × 829–918، وإطار الرمز من الداخل 370–618 × 1136–1370،
+// وخط التاريخ 83–332 عند y=1437 وحافة البطاقة الداخلية عند y=1513.
+// الرمز 205 = (33 وحدة + هامش 4 من كل جهة) × 5 بكسل، وهو أكبر ما يتسع له الإطار بوحدات صحيحة (6 بكسل = 246 > 235).
 export const TEMPLATES = Object.freeze({
-  classic: Object.freeze({
-    id: 'classic', label: 'بطاقة الدعوة',
-    src: '../assets/invitation-template.png', w: TEMPLATE_W, h: TEMPLATE_H,
-    scale: 2, mime: 'image/jpeg', quality: 0.92, ext: 'jpg', filePrefix: 'دعوة',
-    nameMaxWidth: NAME_MAX_WIDTH, qrMin: 160, qrMax: 320, qrStep: 2,
-    layout: DEFAULT_LAYOUT, texts: Object.freeze([]),
-  }),
-  // «بطاقة دخول»: تُصدَّر بأبعاد الصورة الأصلية (800×1225) وبصيغة PNG دون ضغط.
-  // المواضع مقيسة من الصورة: خانة الاسم 92–588 × 651–726، وإطار الرمز من الداخل 292–489 × 895–1080.
-  // الرمز 164 = (33 وحدة + هامش 4 من كل جهة) × 4 بكسل، وهو أكبر ما يتسع له الإطار بوحدات صحيحة.
   entry: Object.freeze({
-    id: 'entry', label: 'بطاقة دخول',
-    src: '../assets/entry-pass-template.jpg', w: 800, h: 1225,
+    id: TEMPLATE_ID, label: 'بطاقة دخول',
+    src: '../assets/entry-pass-template.png', w: 1013, h: 1552,
     scale: 1, mime: 'image/png', ext: 'png', filePrefix: 'بطاقة دخول',
-    nameMaxWidth: 440, qrMin: 164, qrMax: 197, qrStep: 1,
+    nameMaxWidth: 560, qrMin: 205, qrMax: 235, qrStep: 1,
     layout: Object.freeze({
-      name: Object.freeze({ x: 340, y: 689, size: 34, color: '#6E3A36' }),
-      qr: Object.freeze({ x: 390, y: 988, size: 164 }),
+      name: Object.freeze({ x: 431, y: 874, size: 44, color: '#6E3A36' }),
+      qr: Object.freeze({ x: 494, y: 1253, size: 205 }),
     }),
     texts: Object.freeze([
-      Object.freeze({ text: '25 ديسمبر 2026', x: 163, y: 1160, size: 22, color: '#816059' }),
+      Object.freeze({ text: '25 ديسمبر 2026', x: 207, y: 1476, size: 28, color: '#816059' }),
     ]),
   }),
 });
 
-const tplOf = (id) => TEMPLATES[id] ?? TEMPLATES.classic;
+const tplOf = (id) => TEMPLATES[id] ?? TEMPLATES[TEMPLATE_ID];
 
 let fontPromise = null;
 function loadFont() {
@@ -58,7 +43,7 @@ function loadFont() {
 }
 
 const templatePromises = {};
-export function loadTemplate(id = 'classic') {
+export function loadTemplate(id = TEMPLATE_ID) {
   const t = tplOf(id);
   if (!templatePromises[t.id]) {
     const img = new Promise((resolve, reject) => {
@@ -76,7 +61,7 @@ export function loadTemplate(id = 'classic') {
 
 const fontAt = (size) => `700 ${size}px ${FONT_FAMILY}`;
 
-export function fitNameSize(ctx, name, size, maxWidth = NAME_MAX_WIDTH) {
+export function fitNameSize(ctx, name, size, maxWidth) {
   let s = size;
   ctx.font = fontAt(s);
   while (s > NAME_MIN_SIZE && ctx.measureText(name).width > maxWidth) {
@@ -127,7 +112,7 @@ function textBox(ctx, name, nl, size) {
 }
 
 // الصناديق بوحدات القالب، تُستخدم للاختبار ولسحب العناصر في شاشة التنسيق.
-export function measureCard({ name, layout, tpl = 'classic' }) {
+export function measureCard({ name, layout, tpl = TEMPLATE_ID }) {
   const t = tplOf(tpl);
   if (!measureCtx) measureCtx = document.createElement('canvas').getContext('2d');
   const fontSize = fitNameSize(measureCtx, name, layout.name.size, t.nameMaxWidth);
@@ -140,7 +125,7 @@ export function measureCard({ name, layout, tpl = 'classic' }) {
   };
 }
 
-export function renderCard({ name, token, layout, template, tpl = 'classic', scale = tplOf(tpl).scale }) {
+export function renderCard({ name, token, layout, template, tpl = TEMPLATE_ID, scale = tplOf(tpl).scale }) {
   const t = tplOf(tpl);
   const canvas = document.createElement('canvas');
   canvas.width = t.w * scale;
@@ -183,14 +168,14 @@ export function renderCard({ name, token, layout, template, tpl = 'classic', sca
   return canvas;
 }
 
-export function cardBlob(canvas, tpl = 'classic') {
+export function cardBlob(canvas, tpl = TEMPLATE_ID) {
   const t = tplOf(tpl);
   return new Promise((resolve, reject) => {
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('تعذر حفظ الصورة'))), t.mime, t.quality);
   });
 }
 
-export function cardFileName(name, tpl = 'classic') {
+export function cardFileName(name, tpl = TEMPLATE_ID) {
   const t = tplOf(tpl);
   return `${t.filePrefix}-${name.replace(/[\\/:*?"<>|]+/g, ' ').trim()}.${t.ext}`;
 }

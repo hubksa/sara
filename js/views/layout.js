@@ -1,23 +1,23 @@
-// تنسيق البطاقة لكل قالب: سحب الاسم والرمز، حجم الخط ولونه، حجم الرمز، حفظ للبطاقات التالية.
+// تنسيق البطاقة: سحب الاسم والرمز، حجم الخط ولونه، حجم الرمز، حفظ للبطاقات التالية.
 import { h, confirmDialog } from '../ui.js';
-import { TEMPLATES, loadTemplate, renderCard, measureCard } from '../card.js';
+import { TEMPLATES, TEMPLATE_ID, loadTemplate, renderCard, measureCard } from '../card.js';
 
 const SAMPLE_NAME = 'اسم المدعوة';
 const SAMPLE_TOKEN = 'A'.repeat(22); // للمعاينة فقط، ليس رمز دعوة
-// حدود حجم الرمز لكل قالب في card.js (qrMin/qrMax): الأول أصغر حجم نجح بعد ضغط الواتساب 140،
-// والثاني داخل إطار الرمز المرسوم في الصورة.
+// حدود حجم الرمز في card.js (qrMin/qrMax): الأدنى أصغر ما يبقى قابلاً للقراءة بعد ضغط الواتساب،
+// والأعلى داخل إطار الرمز المرسوم في الصورة.
 const HIT_PAD = 14;
 const NUDGE = 4;
 
 let ctx, root, canvas, template, layout, dirty = false, drag = null, frame = 0, target = 'name';
-let tpl = 'classic', T = TEMPLATES.classic, loadSeq = 0;
+const tpl = TEMPLATE_ID, T = TEMPLATES[TEMPLATE_ID];
+let loadSeq = 0;
 
 const clone = (l) => JSON.parse(JSON.stringify(l));
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
 export async function mount(el, c) {
   ctx = c; root = el;
-  T = TEMPLATES[tpl];
   canvas = h('canvas', { id: 'layout-canvas', class: 'layout-canvas', width: T.w, height: T.h, tabindex: 0,
     role: 'img', 'aria-label': 'معاينة البطاقة. مفاتيح الأسهم تحرّك العنصر المحدد.' });
   const pick = (key, label) => h('button', { type: 'button', id: `move-${key}`, class: 'seg', 'aria-pressed': String(key === target), text: label, onclick: () => setTarget(key) });
@@ -25,11 +25,6 @@ export async function mount(el, c) {
   const nameSize = h('input', { id: 'name-size', type: 'range', min: 18, max: 72, step: 1 });
   const nameColor = h('input', { id: 'name-color', type: 'color' });
   const qrSize = h('input', { id: 'qr-size', type: 'range', min: T.qrMin, max: T.qrMax, step: T.qrStep });
-  const tplPicker = h('div', { class: 'field' },
-    h('span', { class: 'field-label', id: 'layout-tpl-label', text: 'القالب' }),
-    h('div', { id: 'layout-tpl', class: 'segs', role: 'group', 'aria-labelledby': 'layout-tpl-label' },
-      ...Object.values(TEMPLATES).map((t) => h('button', { type: 'button', class: 'seg', 'data-tpl': t.id,
-        'aria-pressed': String(t.id === tpl), text: t.label, onclick: () => switchTemplate(t.id) }))));
   const save = h('button', { id: 'layout-save', type: 'button', class: 'btn btn-primary', disabled: true, text: 'حفظ التنسيق', onclick: onSave });
   const reset = h('button', { id: 'layout-reset', type: 'button', class: 'btn btn-quiet', text: 'استعادة الافتراضي', onclick: onReset });
 
@@ -41,8 +36,7 @@ export async function mount(el, c) {
     h('div', { class: 'layout-stage' }, canvas),
     h('div', { class: 'layout-controls' },
       h('h1', { class: 'screen-title', text: 'تنسيق البطاقة' }),
-      h('p', { class: 'hint', text: 'يمكن سحب الاسم والرمز بالإصبع أو الفأرة لتغيير موضعهما. لكل قالب تنسيقه، ويُطبَّق المحفوظ على كل بطاقة تُعرض بعده.' }),
-      tplPicker,
+      h('p', { class: 'hint', text: 'يمكن سحب الاسم والرمز بالإصبع أو الفأرة لتغيير موضعهما. يُطبَّق المحفوظ على كل بطاقة تُعرض بعده.' }),
       h('div', { class: 'field' },
         h('span', { class: 'field-label', id: 'move-label', text: 'تحريك دقيق' }),
         h('div', { class: 'move-row' },
@@ -68,41 +62,29 @@ export async function mount(el, c) {
     nudge(...d);
   });
 
-  await load(tpl);
+  await load();
 }
 
 // يحمّل صورة القالب وتنسيقه المحفوظ ويعرضهما.
-async function load(id) {
+async function load() {
   const mine = canvas;
   const my = ++loadSeq;
   let loaded;
   try {
-    loaded = await Promise.all([loadTemplate(id), ctx.api.getLayout(id)]);
+    loaded = await Promise.all([loadTemplate(tpl), ctx.api.getLayout()]);
   } catch (e) {
     ctx.toast(e.message, { error: true });
     return;
   }
-  if (canvas !== mine || my !== loadSeq) return; // الشاشة أو القالب تغيّر أثناء التحميل
-  tpl = id;
-  T = TEMPLATES[id];
+  if (canvas !== mine || my !== loadSeq) return; // الشاشة تغيّرت أثناء التحميل
   [template, layout] = loaded;
   layout = clone(layout);
   dirty = false;
   canvas.width = T.w;
   canvas.height = T.h;
-  canvas.dataset.tpl = id;
   canvas.setAttribute('aria-label', `معاينة ${T.label}. مفاتيح الأسهم تحرّك العنصر المحدد.`);
-  const qrSize = root.querySelector('#qr-size');
-  qrSize.min = T.qrMin; qrSize.max = T.qrMax; qrSize.step = T.qrStep;
-  for (const b of root.querySelectorAll('#layout-tpl .seg')) b.setAttribute('aria-pressed', String(b.dataset.tpl === id));
   syncControls();
   draw();
-}
-
-async function switchTemplate(id) {
-  if (!root || (id === tpl && canvas.dataset.tpl === id)) return;
-  if (!(await beforeLeave())) return;
-  await load(id);
 }
 
 // يُستدعى قبل مغادرة الشاشة: تنبيه عند وجود تعديلات غير محفوظة
@@ -171,8 +153,9 @@ function draw() {
 
 function clampQr() {
   const half = layout.qr.size / 2;
-  layout.qr.x = Math.round(clamp(layout.qr.x, half, T.w - half));
-  layout.qr.y = Math.round(clamp(layout.qr.y, half, T.h - half));
+  // مركز الرمز عدد صحيح، وحافته (المركز ± نصف الحجم) داخل البطاقة حتى لو كان الحجم فردياً
+  layout.qr.x = clamp(Math.round(layout.qr.x), Math.ceil(half), Math.floor(T.w - half));
+  layout.qr.y = clamp(Math.round(layout.qr.y), Math.ceil(half), Math.floor(T.h - half));
 }
 
 function toTemplate(e) {
@@ -222,7 +205,7 @@ async function onSave() {
   const btn = root.querySelector('#layout-save');
   btn.disabled = true;
   try {
-    await ctx.api.saveLayout(layout, tpl);
+    await ctx.api.saveLayout(layout);
     dirty = false;
     ctx.toast('تم حفظ التنسيق.');
   } catch (e) {

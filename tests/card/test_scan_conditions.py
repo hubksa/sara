@@ -15,7 +15,7 @@ from test_qr_robustness import data_url_to_img
 N = int(os.environ.get("SARA_BENCH_N", "30"))          # random codes per template
 FRAMES = int(os.environ.get("SARA_BENCH_FRAMES", "2"))  # camera frames per code
 SEED = int(os.environ.get("SARA_BENCH_SEED", "2026"))
-QR = {"classic": ((454 * 2, 562 * 2), 41 * 9), "entry": ((390, 988), 41 * 4)}  # centre, side in card px
+QR = {"entry": ((494, 1253), 41 * 5)}  # centre, side in card px
 # Share of single frames the new scanner must read; other conditions are reported, and must not be worse than before.
 REQUIRED = {"normal": 0.97, "whatsapp": 0.97, "screen": 0.95, "low-1": 0.95, "low-2": 0.90, "low-3": 0.95, "far": 0.95}
 REPORT = Path(__file__).resolve().parents[2] / "test-output" / "scan-report.md"

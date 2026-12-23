@@ -26,15 +26,12 @@ def harness(browser):
     ctx.close()
 
 
-def card_video(harness, name, token, tag, tpl="classic"):
+def card_video(harness, name, token, tag, tpl="entry"):
     out = harness.evaluate("([n, t, p]) => cardTest.render(n, t, null, p)", [name, token, tpl])
     raw = base64.b64decode(out["jpeg"].split(",", 1)[1])
     card = cv2.imdecode(np.frombuffer(raw, np.uint8), cv2.IMREAD_COLOR)
     # the QR plus a margin, as a phone sees it
-    if tpl == "entry":
-        frame = frame_from_card(card, 390, 988, 380, 285)  # exported at 1x
-    else:
-        frame = frame_from_card(card, 454 * 2, 562 * 2, 760, 570)
+    frame = frame_from_card(card, 494, 1253, 475, 356)  # exported at 1x
     return str(write_y4m(frame, OUT / f"{tag}.y4m"))
 
 
@@ -191,9 +188,9 @@ def test_lost_reply_then_retry_shows_done_not_already(pw, harness, admin_jwt):
     b.close()
 
 
-def test_entry_card_checks_in_and_the_other_card_then_reads_already(pw, harness, admin_jwt):
+def test_card_checks_in_and_the_same_card_then_reads_already(pw, harness, admin_jwt):
     inv = sapi.create_invite(admin_jwt, P + "بطاقتان")
-    b, ctx, page = open_scanner(pw, card_video(harness, inv["name"], inv["token"], "entry", tpl="entry"))
+    b, ctx, page = open_scanner(pw, card_video(harness, inv["name"], inv["token"], "entry"))
     assert result_state(page) == "valid"
     assert page.inner_text("#result-name").strip() == inv["name"]
     page.click("#confirm-checkin")
@@ -201,8 +198,8 @@ def test_entry_card_checks_in_and_the_other_card_then_reads_already(pw, harness,
     first = checked(admin_jwt, inv["id"])
     assert first is not None
     b.close()
-    # the same guest's classic invitation card carries the same code
-    b, ctx, page = open_scanner(pw, card_video(harness, inv["name"], inv["token"], "entry-classic"))
+    # the same card shown again (a fresh scanner, as at the door the next day)
+    b, ctx, page = open_scanner(pw, card_video(harness, inv["name"], inv["token"], "entry-again"))
     assert result_state(page) == "already"
     assert page.is_hidden("#confirm-checkin")
     assert checked(admin_jwt, inv["id"]) == first, "no second check-in"

@@ -1,6 +1,6 @@
 // كل التعامل مع Supabase يمر من هنا. كل دالة ترمي Error برسالة عربية جاهزة للعرض.
 import { sb } from './sb.js';
-import { TEMPLATES } from './card.js';
+import { TEMPLATES, TEMPLATE_ID } from './card.js';
 
 export const STAFF_EMAIL_DOMAIN = 'staff.sara.local';
 
@@ -77,12 +77,10 @@ export const renameInvitation = async (id, name) => (await call(sb.from('invitat
 export const deleteInvitation = (id) => call(sb.from('invitations').delete().eq('id', id));
 
 // ---------- تنسيق البطاقة (أدمن) ----------
-// إعدادات القالب الأول في أعلى settings كما كانت (name, qr)، وكل قالب آخر تحت مفتاحه (مثل entry).
-const tplId = (tpl) => (Object.hasOwn(TEMPLATES, tpl) ? tpl : 'classic');
-
-export function mergeLayout(saved, tpl = 'classic') {
-  const t = TEMPLATES[tplId(tpl)];
-  const s = (t.id === 'classic' ? saved : saved?.[t.id]) ?? {};
+// تنسيق القالب الوحيد محفوظ تحت مفتاحه (entry) في settings. ما كان محفوظاً قبله خارج هذا المفتاح لا يُمس ولا يُقرأ.
+export function mergeLayout(saved) {
+  const t = TEMPLATES[TEMPLATE_ID];
+  const s = saved?.[t.id] ?? {};
   return {
     name: { ...t.layout.name, ...(s.name ?? {}) },
     qr: { ...t.layout.qr, ...(s.qr ?? {}) },
@@ -92,14 +90,13 @@ async function getSettings() {
   const rows = await call(sb.from('card_layout').select('settings').eq('id', 1));
   return rows[0]?.settings ?? {};
 }
-export async function getLayout(tpl = 'classic') {
-  return mergeLayout(await getSettings(), tpl);
+export async function getLayout() {
+  return mergeLayout(await getSettings());
 }
-export async function saveLayout(layout, tpl = 'classic') {
-  const id = tplId(tpl);
+export async function saveLayout(layout) {
   const own = { name: layout.name, qr: layout.qr };
   const cur = await getSettings();
-  const settings = id === 'classic' ? { ...cur, ...own } : { ...cur, [id]: own };
+  const settings = { ...cur, [TEMPLATE_ID]: own };
   return call(sb.from('card_layout').update({ settings }).eq('id', 1));
 }
 

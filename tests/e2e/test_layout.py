@@ -39,7 +39,7 @@ def save(page):
 
 def to_screen(page, x, y):
     box = page.locator("#layout-canvas").bounding_box()
-    k = box["width"] / 908
+    k = box["width"] / 1013
     return box["x"] + x * k, box["y"] + y * k, k
 
 
@@ -84,48 +84,50 @@ def test_drag_works_with_touch(browser, keep_layout):
 
 def test_qr_cannot_leave_card_or_go_below_min(browser, keep_layout):
     ctx, page = open_layout(browser)
-    assert page.get_attribute("#qr-size", "min") == "160"
+    assert page.get_attribute("#qr-size", "min") == "205" and page.get_attribute("#qr-size", "max") == "235"
     a = current(page)
     drag(page, a["qr"]["x"], a["qr"]["y"], 2000, 2000)
     b = current(page)
     half = b["qr"]["size"] / 2
-    assert b["qr"]["x"] + half <= 908 and b["qr"]["y"] + half <= 1280
+    assert b["qr"]["x"] + half <= 1013 and b["qr"]["y"] + half <= 1552
     ctx.close()
 
 
 def test_save_persists_and_reset(browser, admin_jwt, keep_layout):
     ctx, page = open_layout(browser)
     set_range(page, "#name-size", 46)
-    set_range(page, "#qr-size", 240)
+    set_range(page, "#qr-size", 230)
     page.fill("#name-color", "#7a2e2c")
     save(page)
     s, b = sapi.rest(admin_jwt, "GET", "card_layout?id=eq.1&select=settings")
-    saved = b[0]["settings"]
-    assert saved["name"]["size"] == 46 and saved["qr"]["size"] == 240 and saved["name"]["color"] == "#7a2e2c"
+    saved = b[0]["settings"]["entry"]
+    assert saved["name"]["size"] == 46 and saved["qr"]["size"] == 230 and saved["name"]["color"] == "#7a2e2c"
     page.reload()
     page.wait_for_selector("#app:not([hidden])")
     page.wait_for_selector("#layout-canvas[data-layout]")
-    assert current(page)["qr"]["size"] == 240
+    assert current(page)["qr"]["size"] == 230
     assert page.input_value("#name-size") == "46"
     page.click("#layout-reset")
-    assert current(page)["qr"]["size"] == 200 and current(page)["name"]["size"] == 38
+    assert current(page)["qr"]["size"] == 205 and current(page)["name"]["size"] == 44
+    assert current(page)["name"]["x"] == 431 and current(page)["qr"]["x"] == 494, "defaults are the measured places on the new image"
     ctx.close()
 
 
 def test_new_card_uses_saved_layout(browser, admin_jwt, keep_layout):
-    layout = {"name": {"x": 454, "y": 430, "size": 40, "color": "#440301"}, "qr": {"x": 470, "y": 570, "size": 220}}
+    layout = {"entry": {"name": {"x": 431, "y": 874, "size": 40, "color": "#6E3A36"}, "qr": {"x": 500, "y": 1260, "size": 215}}}
     sapi.rest(admin_jwt, "PATCH", "card_layout?id=eq.1", {"settings": layout})
     ctx, page = open_app(browser)
     login_admin(page)
     page.click("#tabs .tab[data-tab=invites]")
     page.fill("#invite-name", sapi.TEST_PREFIX + "تنسيق")
     page.click("#invite-create")
-    page.wait_for_selector("#card-area:not([hidden])")
+    page.wait_for_selector("#card-preview[src^='blob:']")
+    page.wait_for_function("document.querySelector('#card-save').download.endsWith('.png')")
     img = cv2.imdecode(np.frombuffer(preview_bytes(page), np.uint8), cv2.IMREAD_COLOR)
     text, pts = locate(img)
     assert text.startswith("HTTPS://HUBKSA.GITHUB.IO/sara#")
-    cx, cy = pts[0][:, 0].mean() / 2, pts[0][:, 1].mean() / 2  # card is rendered at 2x
-    assert abs(cx - 470) < 6 and abs(cy - 570) < 6, (cx, cy)
+    cx, cy = pts[0][:, 0].mean(), pts[0][:, 1].mean()  # the card is exported at 1x
+    assert abs(cx - 500) < 4 and abs(cy - 1260) < 4, (cx, cy)
     ctx.close()
 
 
@@ -146,74 +148,36 @@ def test_nudge_buttons_and_arrow_keys(browser, keep_layout):
 
 def test_unsaved_changes_prompt_before_leaving(browser, keep_layout):
     ctx, page = open_layout(browser)
-    set_range(page, "#qr-size", 250)
+    set_range(page, "#qr-size", 230)
     page.click("#tabs .tab[data-tab=dashboard]")
     page.wait_for_selector(".dialog")
     page.click(".dialog [data-cancel]")
     assert page.locator("#layout-canvas").count() == 1, "stays on the layout screen"
-    assert current(page)["qr"]["size"] == 250
+    assert current(page)["qr"]["size"] == 230
     page.click("#tabs .tab[data-tab=dashboard]")
     page.click(".dialog [data-ok]")
     page.wait_for_selector("#stat-total[data-value]")
     ctx.close()
 
 
-def pick_template(page, tpl):
-    page.click(f"#layout-tpl [data-tpl={tpl}]")
-    page.wait_for_selector(f"#layout-canvas[data-tpl={tpl}][data-layout]")
-
-
-def test_each_template_has_its_own_saved_layout(browser, admin_jwt, keep_layout):
+def test_layout_screen_has_no_template_choice_and_shows_the_new_card(browser, keep_layout):
     ctx, page = open_layout(browser)
-    classic_before = current(page)
-    pick_template(page, "entry")
+    assert page.locator("#layout-tpl, [data-tpl]").count() == 0
     e = current(page)
-    assert e["qr"]["size"] == 164 and e["name"]["x"] == 340, "entry defaults fit its own frames"
-    assert page.get_attribute("#qr-size", "min") == "164" and page.get_attribute("#qr-size", "max") == "197"
-    set_range(page, "#name-size", 28)
-    page.click("#nudge-up")
-    save(page)
-    page.reload()
-    page.wait_for_selector("#layout-canvas[data-layout]")
-    assert current(page) == classic_before, "saving the entry layout leaves the first template alone"
-    pick_template(page, "entry")
-    got = current(page)
-    assert got["name"]["size"] == 28 and got["name"]["y"] == e["name"]["y"] - 4
-    s, b = sapi.rest(admin_jwt, "GET", "card_layout?id=eq.1&select=settings")
-    assert b[0]["settings"]["entry"]["name"]["size"] == 28
+    assert e["qr"]["size"] == 205 and e["name"]["x"] == 431 and e["qr"]["y"] == 1253, "defaults fit the new image's frames"
+    assert page.evaluate("[document.querySelector('#layout-canvas').width, document.querySelector('#layout-canvas').height]") == [1013, 1552]
     ctx.close()
 
 
-def test_switching_template_with_unsaved_changes_asks_first(browser, keep_layout):
+def test_saving_leaves_everything_else_in_the_saved_settings_alone(browser, admin_jwt, keep_layout):
+    old = {"name": {"x": 454, "y": 440, "size": 40, "color": "#440301"}, "qr": {"x": 454, "y": 570, "size": 210}}
+    sapi.rest(admin_jwt, "PATCH", "card_layout?id=eq.1", {"settings": old})
     ctx, page = open_layout(browser)
-    set_range(page, "#qr-size", 250)
-    page.click("#layout-tpl [data-tpl=entry]")
-    page.wait_for_selector(".dialog")
-    page.click(".dialog [data-cancel]")
-    assert page.get_attribute("#layout-canvas", "data-tpl") == "classic"
-    assert current(page)["qr"]["size"] == 250
-    page.click("#layout-tpl [data-tpl=entry]")
-    page.click(".dialog [data-ok]")
-    page.wait_for_selector("#layout-canvas[data-tpl=entry]")
-    ctx.close()
-
-
-def test_new_entry_card_uses_saved_entry_layout(browser, admin_jwt, keep_layout):
+    assert current(page)["name"]["x"] == 431, "settings saved for another artwork are not applied to this one"
+    set_range(page, "#name-size", 40)
+    save(page)
     s, b = sapi.rest(admin_jwt, "GET", "card_layout?id=eq.1&select=settings")
-    settings = dict(b[0]["settings"])
-    settings["entry"] = {"name": {"x": 340, "y": 689, "size": 30, "color": "#6E3A36"}, "qr": {"x": 394, "y": 984, "size": 164}}
-    sapi.rest(admin_jwt, "PATCH", "card_layout?id=eq.1", {"settings": settings})
-    ctx, page = open_app(browser)
-    login_admin(page)
-    page.click("#tabs .tab[data-tab=invites]")
-    page.click("#invite-tpl [data-tpl=entry]")
-    page.fill("#invite-name", sapi.TEST_PREFIX + "تنسيق-دخول")
-    page.click("#invite-create")
-    page.wait_for_selector("#card-preview[src^='blob:']")
-    page.wait_for_function("document.querySelector('#card-save').download.endsWith('.png')")
-    img = cv2.imdecode(np.frombuffer(preview_bytes(page), np.uint8), cv2.IMREAD_COLOR)
-    text, pts = locate(img)
-    assert text.startswith("HTTPS://HUBKSA.GITHUB.IO/sara#")
-    cx, cy = pts[0][:, 0].mean(), pts[0][:, 1].mean()  # entry card is exported at 1x
-    assert abs(cx - 394) < 4 and abs(cy - 984) < 4, (cx, cy)
+    saved = b[0]["settings"]
+    assert saved["name"] == old["name"] and saved["qr"] == old["qr"], "earlier saved data was kept"
+    assert saved["entry"]["name"]["size"] == 40
     ctx.close()
